@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: focusguard-system
+    runtime: docker
+    plan: starter
+    region: singapore
+    healthCheckPath: /login
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_PATH
+        value: /data/focusguard.db
+    disk:
+      name: focusguard-data
+      mountPath: /data
+      sizeGB: 1
