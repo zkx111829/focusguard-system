@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>眼动追踪 - AI评估</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{background:#f5f7fa;padding:15px;font-family:system-ui}
+        .container{max-width:750px;margin:0 auto;background:#fff;border-radius:24px;padding:20px}
+        .title{text-align:center;margin-bottom:16px}
+        .title h2{color:#26384b}
+        .title p{font-size:13px;color:#8994a1;margin-top:6px}
+        .cam-wrap{position:relative;width:100%;max-width:500px;aspect-ratio:4/3;min-height:240px;margin:0 auto;border-radius:16px;overflow:hidden;background:#000}
+        video{width:100%;height:100%;display:block;transform:scaleX(-1);object-fit:contain;background:#111}
+        canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;transform:scaleX(-1);background:transparent}
+        .camera-bar{max-width:500px;margin:10px auto 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;font-size:12px;color:#667589}
+        .camera-bar select{max-width:260px;padding:7px 10px;border:1px solid #d9e2ea;border-radius:10px;background:#fff;color:#34495e;font-family:inherit}
+        .camera-bar button{padding:7px 12px;border:1px solid #d9e2ea;border-radius:10px;background:#f7fafc;color:#405264;cursor:pointer;font-family:inherit}
+        .camera-info{font-size:11px;color:#8793a0}
+        .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0 12px}
+        .card{background:#f8f9fb;border-radius:16px;padding:14px;text-align:center}
+        .num{font-size:28px;font-weight:bold;color:#2c5c97;font-variant-numeric:tabular-nums}
+        .num.good{color:#36a373}.num.warn{color:#c28b2e}.num.bad{color:#c45f5f}
+        .label{font-size:11px;color:#888;margin-top:6px}
+        .state-pill{display:block;width:max-content;max-width:100%;margin:0 auto 16px;padding:7px 16px;border-radius:999px;background:#eef3f8;color:#526579;font-size:13px;font-weight:600}
+        .state-pill.good{background:#e8f5ee;color:#2e7d4f}
+        .state-pill.warn{background:#fff4df;color:#9a6b1c}
+        .state-pill.bad{background:#fdecec;color:#a34d4d}
+        .btn-group{display:flex;justify-content:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+        .btn{padding:8px 20px;border:none;border-radius:40px;cursor:pointer;font-family:inherit}
+        .btn:disabled{opacity:.55;cursor:wait}
+        .btn-start{background:#2c5c97;color:#fff}
+        .btn-stop{background:#e8edf2;color:#405264}
+        .btn-report{background:#36a373;color:#fff}
+        .btn-reset{background:#f0f3f8;color:#405264}
+        .status{text-align:center;font-size:12px;color:#526579;margin-bottom:12px;padding:10px;background:#e3f2fd;border-radius:16px;min-height:38px}
+        .status.warn{background:#fff4df;color:#8a611e}
+        .status.bad{background:#fdecec;color:#9d4545}
+        .report-box{background:#f8f9fa;border-radius:16px;padding:16px;margin-top:16px;display:none}
+        .report-box h3{color:#2c5c97;margin-bottom:12px}
+        .report-item{margin:8px 0;padding:10px;background:white;border-radius:8px;line-height:1.55}
+        .report-highlight{background:#eaf4fb!important;border:1px solid #d8e9f4}
+        .suggestion{background:#e8f5e9;padding:8px;border-radius:8px;margin:5px 0;color:#2e7d32}
+        .warning{background:#fff4df;padding:8px;border-radius:8px;margin:5px 0;color:#8a611e}
+        .dist-row{display:grid;grid-template-columns:62px 1fr 46px;align-items:center;gap:8px;margin:6px 0;font-size:12px}
+        .dist-track{height:8px;border-radius:999px;background:#e8edf2;overflow:hidden}
+        .dist-fill{height:100%;border-radius:999px;background:#5c8fc2}
+        .fine-print{font-size:11px;color:#7b8794;line-height:1.6}
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="title">
+        <h2>👁️ AI专注力评估系统</h2>
+        <p>个人基线校准 · 虹膜与头部姿态联合分析</p>
+    </div>
+    <div class="cam-wrap">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas"></canvas>
+    </div>
+    <div class="camera-bar">
+        <label for="cameraSelect">摄像头</label>
+        <select id="cameraSelect"><option value="">自动选择前置摄像头</option></select>
+        <button id="cameraRefreshBtn" type="button">刷新设备</button>
+        <span class="camera-info" id="cameraInfo">画面会完整居中显示</span>
+    </div>
+    <div class="stats">
+        <div class="card"><div class="num" id="eyeOpenness">--</div><div class="label">眼睛开度</div></div>
+        <div class="card"><div class="num" id="focusScore">--</div><div class="label">当前专注度</div></div>
+        <div class="card"><div class="num" id="avgFocus">--</div><div class="label">有效时段均值</div></div>
+    </div>
+    <div class="state-pill" id="statePill">等待开始</div>
+    <div class="status" id="statusMsg">点击开始后，请自然平视屏幕约2秒完成个人校准</div>
+    <div class="btn-group">
+        <button class="btn btn-start" id="startBtn">开始评估</button>
+        <button class="btn btn-stop" id="stopBtn" style="display:none">暂停</button>
+        <button class="btn btn-report" id="reportBtn">生成报告</button>
+        <button class="btn btn-reset" id="resetBtn">重置</button>
+    </div>
+    <div class="report-box" id="reportBox">
+        <h3>📋 AI动态评估报告</h3>
+        <div id="reportContent"></div>
+    </div>
+</div>
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const captureCanvas = document.createElement('canvas');
+    const captureCtx = captureCanvas.getContext('2d');
+    const openEl = document.getElementById('eyeOpenness');
+    const focusEl = document.getElementById('focusScore');
+    const avgEl = document.getElementById('avgFocus');
+    const statusEl = document.getElementById('statusMsg');
+    const statePill = document.getElementById('statePill');
+    const reportBox = document.getElementById('reportBox');
+    const reportContent = document.getElementById('reportContent');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const cameraSelect = document.getElementById('cameraSelect');
+    const cameraRefreshBtn = document.getElementById('cameraRefreshBtn');
+    const cameraInfo = document.getElementById('cameraInfo');
+
+    let stream = null;
+    let running = false;
+    let loopTimer = null;
+    let trackingId = null;
+    let runGeneration = 0;
+    let cameraMode = 'browser';
+
+    async function refreshCameras(preferredId='') {
+        if (!navigator.mediaDevices?.enumerateDevices) return;
+        try {
+            const selected = preferredId || cameraSelect.value;
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const cameras = devices.filter(device => device.kind === 'videoinput');
+            cameraSelect.innerHTML = '<option value="">自动选择前置摄像头</option>';
+            cameras.forEach((camera, index) => {
+                const option = document.createElement('option');
+                option.value = camera.deviceId;
+                option.textContent = camera.label || ('摄像头 ' + (index + 1));
+                cameraSelect.appendChild(option);
+            });
+            if (selected && cameras.some(camera => camera.deviceId === selected)) {
+                cameraSelect.value = selected;
+            }
+            if (!cameras.length) cameraInfo.textContent = '未发现摄像头，请检查系统权限';
+        } catch (error) {
+            cameraInfo.textContent = '摄像头列表读取失败';
+        }
+    }
+
+    async function openCamera() {
+        const common = {width: {ideal: 1280}, height: {ideal: 720}};
+        const selectedDevice = cameraSelect.value;
+        if (!selectedDevice) {
+            return navigator.mediaDevices.getUserMedia({
+                video: {...common, facingMode: {ideal: 'user'}},
+                audio: false
+            });
+        }
+        try {
+            return await navigator.mediaDevices.getUserMedia({
+                video: {...common, deviceId: {exact: selectedDevice}},
+                audio: false
+            });
+        } catch (error) {
+            cameraSelect.value = '';
+            return navigator.mediaDevices.getUserMedia({
+                video: {...common, facingMode: {ideal: 'user'}},
+                audio: false
+            });
+        }
+    }
+
+    function setStatus(text, level='') {
+        statusEl.textContent = text;
+        statusEl.className = 'status ' + level;
+    }
+
+    function setState(text, level='') {
+        statePill.textContent = text;
+        statePill.className = 'state-pill ' + level;
+    }
+
+    function levelForScore(score) {
+        return score >= 70 ? 'good' : score >= 45 ? 'warn' : 'bad';
+    }
+
+    function setMetric(el, value) {
+        if (value === null || value === undefined || Number.isNaN(Number(value))) {
+            el.textContent = '--';
+            el.className = 'num';
+            return;
+        }
+        const score = Number(value);
+        el.textContent = score + '%';
+        el.className = 'num ' + levelForScore(score);
+    }
+
+    function drawFrame(data) {
+        const sourceWidth = cameraMode === 'server' ? captureCanvas.width : video.videoWidth;
+        const sourceHeight = cameraMode === 'server' ? captureCanvas.height : video.videoHeight;
+        if (sourceWidth === 0 || sourceHeight === 0) return;
+        if (canvas.width !== sourceWidth || canvas.height !== sourceHeight) {
+            canvas.width = sourceWidth;
+            canvas.height = sourceHeight;
+        }
+        // The video element remains visible underneath. The canvas is a
+        // transparent annotation layer, so a late AI response can never hide
+        // or crop the camera feed.
+        if (cameraMode === 'browser') {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        if (data && data.face_detected && data.face_rect) {
+            const f = data.face_rect;
+            ctx.strokeStyle = data.attention_state === 'focused' ? '#36a373'
+                : data.attention_state === 'distracted' || data.attention_state === 'fatigued' ? '#d46a6a'
+                : '#d4a23d';
+            ctx.lineWidth = Math.max(2, canvas.width / 220);
+            ctx.strokeRect(f.x, f.y, f.w, f.h);
+        }
+    }
+
+    function renderResult(data) {
+        const state = data.attention_state || 'neutral';
+        if (state === 'calibrating') {
+            setMetric(openEl, data.eye_openness);
+            setMetric(focusEl, null);
+            setMetric(avgEl, null);
+            setState('校准中 ' + (data.calibration_progress || 0) + '%', 'warn');
+            setStatus('请保持自然平视、完整露脸，正在建立个人基线…', 'warn');
+            return;
+        }
+        if (!data.face_detected || state === 'absent') {
+            setMetric(openEl, null);
+            setMetric(focusEl, null);
+            setMetric(avgEl, data.avg_focus || null);
+            setState(data.state_label || '未检测到人脸', 'bad');
+            setStatus(data.state_reason || '未检测到人脸，请调整摄像头位置', 'bad');
+            return;
+        }
+
+        setMetric(openEl, data.eye_openness);
+        setMetric(focusEl, data.focus_score);
+        setMetric(avgEl, data.avg_focus);
+        const levels = {focused: 'good', neutral: 'warn', distracted: 'bad', fatigued: 'bad'};
+        setState(data.state_label || '分析中', levels[state] || '');
+        setStatus(
+            (data.state_reason || '正在分析') +
+            ' · 视线：' + (data.gaze_label || '--') +
+            ' · ' + (data.pose_label || '姿态分析中') +
+            ' · 数据质量：' + (data.signal_quality || 0) + '%',
+            levels[state] || ''
+        );
+    }
+
+    function scheduleCapture(generation) {
+        if (!running || generation !== runGeneration) return;
+        loopTimer = setTimeout(() => capture(generation), 120);
+    }
+
+    function loadImage(src) {
+        return new Promise((resolve, reject) => {
+            const image = new Image();
+            image.onload = () => resolve(image);
+            image.onerror = reject;
+            image.src = src;
+        });
+    }
+
+    async function capture(generation) {
+        if (!running || generation !== runGeneration || !trackingId) return;
+        if (cameraMode === 'browser' && video.videoWidth === 0) {
+            scheduleCapture(generation);
+            return;
+        }
+
+        try {
+            let img;
+            if (cameraMode === 'server') {
+                const frameResponse = await fetch('/api/camera/frame', {cache: 'no-store'});
+                const frameData = await frameResponse.json();
+                if (!frameData.success) throw new Error(frameData.message || '本机摄像头没有返回画面');
+                if (captureCanvas.width !== frameData.width || captureCanvas.height !== frameData.height) {
+                    captureCanvas.width = frameData.width;
+                    captureCanvas.height = frameData.height;
+                }
+                const frameImage = await loadImage(frameData.image);
+                captureCtx.drawImage(frameImage, 0, 0, captureCanvas.width, captureCanvas.height);
+                const dimensions = {width: captureCanvas.width, height: captureCanvas.height};
+                if (canvas.width !== dimensions.width || canvas.height !== dimensions.height) {
+                    canvas.width = dimensions.width;
+                    canvas.height = dimensions.height;
+                }
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(frameImage, 0, 0, canvas.width, canvas.height);
+                img = frameData.image;
+            } else {
+                if (captureCanvas.width !== video.videoWidth || captureCanvas.height !== video.videoHeight) {
+                    captureCanvas.width = video.videoWidth;
+                    captureCanvas.height = video.videoHeight;
+                }
+                captureCtx.drawImage(video, 0, 0, captureCanvas.width, captureCanvas.height);
+                img = captureCanvas.toDataURL('image/jpeg', 0.78);
+            }
+            const res = await fetch('/api/eye-tracking', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({image: img, tracking_id: trackingId})
+            });
+            const data = await res.json();
+            if (generation !== runGeneration) return;
+            if (!data.success) throw new Error(data.message || data.error || '分析失败');
+            drawFrame(data);
+            renderResult(data);
+        } catch (error) {
+            if (generation === runGeneration) {
+                setStatus('分析暂时失败：' + error.message, 'bad');
+            }
+        } finally {
+            scheduleCapture(generation);
+        }
+    }
+
+    async function start() {
+        if (running) return;
+        startBtn.disabled = true;
+        reportBox.style.display = 'none';
+        setStatus('正在启动摄像头…', 'warn');
+        try {
+            cameraRefreshBtn.disabled = true;
+            cameraSelect.disabled = true;
+            try {
+                stream = await openCamera();
+                cameraMode = 'browser';
+                video.style.display = 'block';
+                video.srcObject = stream;
+                await video.play();
+                const track = stream.getVideoTracks()[0];
+                const settings = track.getSettings ? track.getSettings() : {};
+                if (settings.deviceId) cameraSelect.value = settings.deviceId;
+                cameraInfo.textContent = (video.videoWidth || settings.width || '--') + ' × ' +
+                    (video.videoHeight || settings.height || '--') + ' · 浏览器摄像头';
+                await refreshCameras(settings.deviceId);
+            } catch (browserError) {
+                const cameraResponse = await fetch('/api/camera/start', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({device_index: 0})
+                });
+                const cameraData = await cameraResponse.json();
+                if (!cameraData.success) {
+                    throw new Error((browserError.message || '浏览器摄像头不可用') + '；' + cameraData.message);
+                }
+                cameraMode = 'server';
+                video.style.display = 'none';
+                cameraInfo.textContent = '本机服务采集 · 私有局域网回退';
+            }
+
+            const startRes = await fetch('/api/eye-tracking/start', {method: 'POST'});
+            const startData = await startRes.json();
+            if (!startData.success || !startData.tracking_id) {
+                throw new Error(startData.message || '无法创建追踪会话');
+            }
+            trackingId = startData.tracking_id;
+            running = true;
+            runGeneration += 1;
+            startBtn.style.display = 'none';
+            stopBtn.style.display = 'inline-block';
+            setStatus('正在校准个人基线，请自然平视屏幕约2秒', 'warn');
+            setState('准备校准', 'warn');
+            capture(runGeneration);
+        } catch (error) {
+            setStatus('摄像头或追踪服务启动失败：' + error.message, 'bad');
+            setState('启动失败', 'bad');
+            if (stream) stream.getTracks().forEach(track => track.stop());
+            stream = null;
+            video.srcObject = null;
+            if (cameraMode === 'server') {
+                try { await fetch('/api/camera/stop', {method: 'POST'}); } catch (error) {}
+            }
+            cameraRefreshBtn.disabled = false;
+            cameraSelect.disabled = false;
+            await refreshCameras();
+        } finally {
+            startBtn.disabled = false;
+        }
+    }
+
+    async function stop(showMessage=true) {
+        if (loopTimer) {
+            clearTimeout(loopTimer);
+            loopTimer = null;
+        }
+        const wasRunning = running;
+        running = false;
+        runGeneration += 1;
+        if (stream) stream.getTracks().forEach(track => track.stop());
+        stream = null;
+        video.srcObject = null;
+        video.style.display = 'block';
+        if (cameraMode === 'server') {
+            try { await fetch('/api/camera/stop', {method: 'POST'}); } catch (error) {}
+        }
+        cameraRefreshBtn.disabled = false;
+        cameraSelect.disabled = false;
+        await refreshCameras();
+        startBtn.style.display = 'inline-block';
+        stopBtn.style.display = 'none';
+        startBtn.textContent = '重新评估';
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (trackingId) {
+            try {
+                await fetch('/api/eye-tracking/stop', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({tracking_id: trackingId})
+                });
+            } catch (error) {}
+        }
+        if (showMessage && wasRunning) {
+            setStatus('已暂停并冻结本次评估数据，可以生成报告', '');
+            setState('已暂停', '');
+        }
+    }
+
+    async function generateReport() {
+        if (!trackingId) {
+            setStatus('请先开始并持续评估至少5秒', 'warn');
+            return;
+        }
+        const reportBtn = document.getElementById('reportBtn');
+        reportBtn.disabled = true;
+        setStatus('正在根据有效追踪数据生成报告…', 'warn');
+        try {
+            const res = await fetch('/api/eye-tracking/report?tracking_id=' + encodeURIComponent(trackingId));
+            const data = await res.json();
+            if (!data.success) {
+                setStatus('⚠️ ' + (data.message || '报告生成失败'), 'warn');
+                return;
+            }
+            const s = data.summary;
+            const e = data.evaluation;
+            const dist = Object.values(s.state_distribution || {}).map(item => `
+                <div class="dist-row">
+                    <span>${item.label}</span>
+                    <div class="dist-track"><div class="dist-fill" style="width:${Math.min(100, item.percent)}%"></div></div>
+                    <span>${item.percent.toFixed(1)}%</span>
+                </div>`).join('');
+            const warnings = (data.warnings || []).map(item => `<div class="warning">• ${item}</div>`).join('');
+            reportContent.innerHTML = `
+                <div class="report-item report-highlight">
+                    <strong>${e.emoji} 综合结果：${e.level}（${s.overall_score}分）</strong>
+                    <div>${e.description}</div>
+                </div>
+                <div class="report-item"><strong>⏱️ 有效分析时长：</strong>${Math.floor(s.duration / 60)}分${s.duration % 60}秒</div>
+                <div class="report-item"><strong>📈 有效时段专注均值：</strong>${s.avg_focus}%</div>
+                <div class="report-item"><strong>📊 常见专注度范围（P10-P90）：</strong>${s.min_focus}% - ${s.max_focus}%</div>
+                <div class="report-item"><strong>🎯 稳定性：</strong>${s.stability} · 有效画面覆盖 ${s.face_coverage}%</div>
+                <div class="report-item"><strong>👁️ 状态时间分布：</strong>${dist || '暂无'}</div>
+                <div class="report-item"><strong>📉 变化趋势：</strong>${e.trend}</div>
+                <div class="report-item"><strong>🧮 结果依据：</strong>${e.basis}</div>
+                <div class="report-item"><strong>💡 建议：</strong>${(data.suggestions || []).map(item => `<div class="suggestion">• ${item}</div>`).join('')}</div>
+                ${warnings}
+                <div class="report-item fine-print">${data.limitations}<br>生成时间：${data.generated_at}</div>
+            `;
+            reportBox.style.display = 'block';
+            setStatus('报告已根据本次有效状态数据生成', '');
+        } catch (error) {
+            setStatus('报告生成失败：' + error.message, 'bad');
+        } finally {
+            reportBtn.disabled = false;
+        }
+    }
+
+    async function reset() {
+        await stop(false);
+        if (trackingId) {
+            try {
+                await fetch('/api/eye-tracking/reset', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({tracking_id: trackingId})
+                });
+            } catch (error) {}
+        }
+        trackingId = null;
+        startBtn.textContent = '开始评估';
+        setMetric(openEl, null);
+        setMetric(focusEl, null);
+        setMetric(avgEl, null);
+        reportBox.style.display = 'none';
+        setState('等待开始');
+        setStatus('数据已重置，请重新开始个人校准', '');
+    }
+
+    startBtn.onclick = start;
+    stopBtn.onclick = () => stop(true);
+    document.getElementById('reportBtn').onclick = generateReport;
+    document.getElementById('resetBtn').onclick = reset;
+    cameraRefreshBtn.onclick = () => refreshCameras();
+    if (navigator.mediaDevices?.addEventListener) {
+        navigator.mediaDevices.addEventListener('devicechange', () => refreshCameras());
+    }
+    refreshCameras();
+</script>
+</body>
+</html>

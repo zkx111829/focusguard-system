@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家长智库 · FocusGuard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#243f56;--blue:#3d7a9a;--cyan:#5aa8c4;--surface:#fff;--soft:#f7fafd;--line:rgba(61,122,154,.11);--muted:rgba(45,90,122,.56);--shadow:0 12px 34px rgba(52,100,129,.07)}
+body{min-height:100vh;padding:22px;padding-bottom:145px;background:radial-gradient(circle at 90% 0%,rgba(90,168,196,.14),transparent 30%),linear-gradient(180deg,#f7fafd,#f1f7fb)!important;color:var(--navy);font-family:-apple-system,'Segoe UI','PingFang SC',sans-serif!important}
+.knowledge-shell{max-width:1240px;margin:0 auto}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:14px;flex-wrap:wrap}
+.eyebrow{font-size:9px;font-weight:700;letter-spacing:2px;color:var(--cyan);margin-bottom:6px}
+.page-title{font-size:27px;font-weight:760;color:var(--navy)}
+.page-subtitle{font-size:12px;line-height:1.65;color:var(--muted);margin-top:6px;max-width:680px}
+.head-note{font-size:9px;line-height:1.6;color:var(--muted);background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:12px;padding:9px 12px;max-width:235px}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:13px}
+.stat-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 6px 19px rgba(61,122,154,.05)}
+.stat-label{font-size:8px;color:var(--muted);font-weight:600}
+.stat-value{font-size:21px;font-weight:750;color:var(--blue);margin-top:4px;font-variant-numeric:tabular-nums}
+.stat-meta{font-size:8px;color:var(--muted);margin-top:2px}
+.knowledge-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:12px;align-items:start}
+.category-panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:10px;box-shadow:var(--shadow);position:sticky;top:14px}
+.category-title{font-size:9px;color:var(--muted);font-weight:700;letter-spacing:1.2px;padding:7px 9px 9px}
+.category-btn{width:100%;border:none;background:transparent;border-radius:10px;padding:9px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font:inherit;font-size:10px;cursor:pointer;text-align:left;transition:.15s;margin-bottom:2px}
+.category-btn:hover{background:#f1f8fb;color:var(--blue)}
+.category-btn.active{background:linear-gradient(135deg,#e8f5fa,#f4fbfd);color:var(--blue);font-weight:700}
+.category-count{font-size:8px;background:#edf5f9;color:var(--blue);border-radius:999px;padding:2px 5px;min-width:22px;text-align:center}
+.content-main{min-width:0}
+.toolbar{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 11px;margin-bottom:12px;box-shadow:0 5px 16px rgba(61,122,154,.04);flex-wrap:wrap}
+.search-wrap{position:relative;flex:1;min-width:220px}
+.search-wrap svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:#8da4b1}
+.search-input{width:100%;padding:9px 11px 9px 34px;border:1px solid #d8e5ed;border-radius:9px;background:#f9fcfd;font:inherit;font-size:10px;color:var(--navy)}
+.search-input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(90,168,196,.09);background:#fff}
+.filter-select{border:1px solid #d8e5ed;background:#fff;border-radius:9px;padding:9px 10px;font:inherit;font-size:9px;color:var(--blue)}
+.featured-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:15px;background:linear-gradient(125deg,#e9f5fa,#fbfdfe 65%,#eef7fb);border:1px solid rgba(90,168,196,.16);border-radius:18px;padding:15px 17px;margin-bottom:13px;box-shadow:var(--shadow)}
+.featured-label{font-size:8px;font-weight:700;letter-spacing:1.3px;color:var(--cyan);margin-bottom:4px}
+.featured-title{font-size:15px;font-weight:730;color:var(--navy)}
+.featured-text{font-size:9px;line-height:1.6;color:var(--muted);margin-top:4px;max-width:680px}
+.primary-btn{border:none;border-radius:9px;background:linear-gradient(135deg,var(--cyan),var(--blue));color:#fff;padding:8px 12px;font:inherit;font-size:9px;font-weight:700;cursor:pointer;box-shadow:0 6px 15px rgba(61,122,154,.17)}
+.article-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.article-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 7px 22px rgba(61,122,154,.045);cursor:pointer;transition:.18s;overflow:hidden}
+.article-card:hover{transform:translateY(-2px);border-color:rgba(90,168,196,.35);box-shadow:0 12px 28px rgba(61,122,154,.1)}
+.article-top{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}
+.article-icon{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.article-icon svg{width:17px;height:17px}
+.bookmark-btn{border:none;background:#f4f8fa;color:#8ca3b1;width:27px;height:27px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.bookmark-btn svg{width:13px;height:13px}.bookmark-btn.active{background:#eaf4fb;color:var(--blue)}
+.article-title{font-size:12px;font-weight:720;color:var(--navy);margin-top:10px;line-height:1.45}
+.article-subtitle{font-size:9px;line-height:1.55;color:var(--muted);margin-top:4px;min-height:30px}
+.article-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:8px;color:var(--muted)}
+.article-tags{display:flex;gap:4px;flex-wrap:wrap}
+.tag{padding:3px 6px;border-radius:999px;background:#f0f6f9;color:#6e8a9a}
+.completion{color:#438260;font-weight:700}
+.article-progress{height:3px;background:#edf3f6;border-radius:999px;overflow:hidden;margin-top:9px}
+.article-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--blue))}
+.empty-state{grid-column:1/-1;text-align:center;padding:38px 20px;background:#fff;border:1px dashed rgba(61,122,154,.2);border-radius:16px;color:var(--muted);font-size:10px;line-height:1.7}
+.view{display:none}.view.active{display:block;animation:view-in .25s ease}
+@keyframes view-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.article-view{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+.view-top{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:15px;flex-wrap:wrap}
+.view-actions{display:flex;gap:6px;flex-wrap:wrap}
+.ghost-btn{border:1px solid #d7e4ec;background:#fff;color:var(--blue);border-radius:8px;padding:7px 10px;font:inherit;font-size:9px;cursor:pointer}
+.ghost-btn:hover{background:#eef7fb}
+.article-header{padding-bottom:14px;border-bottom:1px solid var(--line)}
+.article-category{font-size:8px;color:var(--cyan);font-weight:700;letter-spacing:1px;margin-bottom:6px}
+.article-header h2{font-size:22px;line-height:1.35;color:var(--navy)}
+.article-header .summary{font-size:11px;line-height:1.75;color:var(--muted);margin-top:8px}
+.article-header .meta{display:flex;gap:12px;font-size:8px;color:var(--muted);margin-top:10px;flex-wrap:wrap}
+.article-body{margin-top:15px}
+.article-section{margin-bottom:16px}
+.article-section h3{font-size:14px;color:var(--navy);margin-bottom:7px}
+.article-section p{font-size:11px;line-height:1.8;color:var(--muted);margin-bottom:7px}
+.article-section ul{margin:7px 0 0 20px}
+.article-section li{font-size:10px;line-height:1.7;color:var(--muted);margin-bottom:4px}
+.tip-box{background:#eaf4fb;border-left:3px solid var(--cyan);border-radius:10px;padding:10px 12px;font-size:10px;line-height:1.7;color:var(--blue);margin-top:12px}
+.extension-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.extension-card{border-radius:12px;padding:12px;border:1px solid var(--line)}
+.extension-card.action{background:#f1faf5;border-color:#dceee4}
+.extension-card.avoid{background:#fff8f1;border-color:#f3e6d6}
+.extension-title{font-size:11px;font-weight:720;color:var(--navy);margin-bottom:7px}
+.extension-card ul{margin-left:17px}
+.extension-card li{font-size:9px;line-height:1.7;color:var(--muted);margin-bottom:3px}
+.scenario-box{margin-top:10px;background:#f7fafd;border-radius:11px;padding:11px 12px}
+.scenario-box h4{font-size:10px;color:var(--blue);margin-bottom:5px}
+.scenario-box p{font-size:10px;line-height:1.75;color:var(--muted)}
+.help-box{margin-top:10px;border-radius:10px;padding:9px 11px;background:#eef7fb;color:var(--blue);font-size:9px;line-height:1.65}
+.article-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:13px;margin-top:15px;flex-wrap:wrap}
+.disclaimer{font-size:8px;line-height:1.55;color:#8fa2ad;max-width:520px}
+.quiz-view{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+.quiz-progress{height:5px;background:#eaf2f6;border-radius:999px;overflow:hidden;margin-bottom:16px}
+.quiz-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--blue));transition:.25s}
+.question-label{font-size:8px;color:var(--cyan);font-weight:700;letter-spacing:1px;margin-bottom:6px}
+.question-title{font-size:16px;line-height:1.55;color:var(--navy);margin-bottom:14px}
+.quiz-option{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:1px solid #deE9ef;background:#fafcfd;color:var(--navy);border-radius:10px;padding:10px 12px;margin-bottom:7px;font:inherit;font-size:10px;cursor:pointer;transition:.15s}
+.quiz-option:hover{border-color:rgba(90,168,196,.4);background:#f1f9fc}
+.quiz-option.selected{background:#eaf4fb;border-color:var(--cyan);color:var(--blue);font-weight:650}
+.option-letter{width:21px;height:21px;border-radius:6px;background:#eef5f8;color:var(--blue);display:flex;align-items:center;justify-content:center;flex:none;font-size:9px;font-weight:700}
+.quiz-feedback{display:none;border-radius:10px;padding:10px 12px;margin-top:9px;font-size:10px;line-height:1.65}
+.quiz-feedback.show{display:block}.quiz-feedback.correct{background:#eaf7ef;color:#397b59}.quiz-feedback.wrong{background:#fff0f0;color:#a34f4f}
+.quiz-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:12px}
+.quiz-result{text-align:center;padding:26px 12px}
+.result-score{font-size:43px;font-weight:760;color:var(--blue)}
+.result-score small{font-size:14px;color:var(--muted)}
+.result-title{font-size:16px;font-weight:700;margin:8px 0}
+.result-copy{font-size:10px;line-height:1.7;color:var(--muted)}
+.loading-box,.error-box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:30px;text-align:center;color:var(--muted);font-size:10px}
+@media(max-width:900px){.knowledge-layout{grid-template-columns:1fr}.category-panel{position:static;display:flex;overflow:auto;gap:4px}.category-title{display:none}.category-btn{width:auto;white-space:nowrap}.stats-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){body{padding:13px;padding-bottom:150px}.page-title{font-size:23px}.article-grid{grid-template-columns:1fr}.featured-card{grid-template-columns:1fr}.article-view,.quiz-view{padding:14px}.article-header h2{font-size:19px}}
+@media(max-width:650px){.extension-grid{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/blue-white-theme.css') }}">
+</head>
+<body>
+<div class="knowledge-shell">
+    <header class="page-head">
+        <div>
+            <div class="eyebrow">PARENT KNOWLEDGE CENTER</div>
+            <h1 class="page-title">家长智库</h1>
+            <p class="page-subtitle">把ADHD相关知识转化为家庭、学校和训练场景中可以执行的方法。</p>
+        </div>
+        <div class="head-note">内容用于家庭教育参考，不替代医疗诊断、心理评估或个体化治疗建议。</div>
+    </header>
+
+    <section class="stats-grid">
+        <div class="stat-card"><div class="stat-label">学习完成</div><div class="stat-value" id="completedCount">0</div><div class="stat-meta" id="completedMeta">共 0 篇内容</div></div>
+        <div class="stat-card"><div class="stat-label">智库进度</div><div class="stat-value" id="overallProgress">0%</div><div class="stat-meta">按完成文章计算</div></div>
+        <div class="stat-card"><div class="stat-label">收藏内容</div><div class="stat-value" id="bookmarkCount">0</div><div class="stat-meta">方便稍后阅读</div></div>
+        <div class="stat-card"><div class="stat-label">测验平均分</div><div class="stat-value" id="quizAverage">--</div><div class="stat-meta">已完成文章</div></div>
+    </section>
+
+    <div class="knowledge-layout">
+        <aside class="category-panel" id="categoryPanel">
+            <div class="category-title">内容分类</div>
+        </aside>
+        <main class="content-main">
+            <div class="toolbar">
+                <div class="search-wrap">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                    <input class="search-input" id="searchInput" placeholder="搜索文章、主题或关键词">
+                </div>
+                <select class="filter-select" id="articleFilter">
+                    <option value="all">全部文章</option>
+                    <option value="unread">尚未完成</option>
+                    <option value="bookmarked">我的收藏</option>
+                </select>
+            </div>
+
+            <section class="view active" id="homeView">
+                <div id="featuredArea"></div>
+                <div class="article-grid" id="articleGrid"></div>
+            </section>
+
+            <section class="view article-view" id="articleView"></section>
+            <section class="view quiz-view" id="quizView"></section>
+        </main>
+    </div>
+</div>
+
+<script>
+const ICONS={
+    brain:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4a3 3 0 0 0-3 3v1a3 3 0 0 0 0 6v1a3 3 0 0 0 3 3h1V4Z"/><path d="M15 4a3 3 0 0 1 3 3v1a3 3 0 0 1 0 6v1a3 3 0 0 1-3 3h-1V4Z"/></svg>',
+    clipboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6l1 2h3v16H5V5h3z"/><path d="M9 11h6M9 15h4"/></svg>',
+    target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>',
+    clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 15A8 8 0 0 1 9 4a8 8 0 1 0 11 11Z"/></svg>',
+    school:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-5 9 5-9 5z"/><path d="M7 12v5c3 2 7 2 10 0v-5"/></svg>',
+    spark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6z"/></svg>',
+    game:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="4"/><path d="M8 10v4M6 12h4M16 11h.01M18 13h.01"/></svg>',
+    steps:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18h5v-4h5V9h5V4"/></svg>',
+    chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-8-4.7-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.3-8 11-8 11Z"/></svg>',
+    shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>',
+    medical:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3h8v6h6v8h-6v4H8v-4H2V9h6z"/><path d="M8 9h8v6H8z"/></svg>'
+};
+const state={
+    data:null,
+    category:'all',
+    search:'',
+    filter:'all',
+    progress:loadProgress(),
+    bookmarks:new Set(JSON.parse(localStorage.getItem('focusguard_knowledge_bookmarks_v2')||'[]')),
+    lastArticle:localStorage.getItem('focusguard_last_knowledge_article')||'',
+    currentArticle:null,
+    quiz:{questionIndex:0,score:0,selected:null,answered:false}
+};
+
+function loadProgress(){
+    let value={};
+    try{value=JSON.parse(localStorage.getItem('focusguard_knowledge_progress_v2')||'{}')}catch(error){value={}}
+    if(!Object.keys(value).length){
+        try{
+            const legacy=JSON.parse(localStorage.getItem('knowledgeProgress')||'{}');
+            Object.entries(legacy).forEach(([id,completed])=>{if(completed)value[id]={completed:true,score:null};});
+        }catch(error){}
+    }
+    return value;
+}
+function saveProgress(){localStorage.setItem('focusguard_knowledge_progress_v2',JSON.stringify(state.progress));}
+function saveBookmarks(){localStorage.setItem('focusguard_knowledge_bookmarks_v2',JSON.stringify([...state.bookmarks]));}
+function escapeHtml(value){const div=document.createElement('div');div.textContent=value==null?'':String(value);return div.innerHTML;}
+function categoryName(key){return state.data?.categories?.[key]?.name||key;}
+function articleById(id){return state.data?.articles.find(article=>article.id===id);}
+function completed(article){return !!state.progress[article.id]?.completed;}
+
+async function loadKnowledge(){
+    const panel=document.getElementById('categoryPanel');
+    panel.innerHTML='<div class="loading-box">正在加载家长智库…</div>';
+    try{
+        const [knowledgeResponse,expansionResponse]=await Promise.all([
+            fetch('/static/data/parent_knowledge.json',{cache:'no-store'}),
+            fetch('/static/data/parent_knowledge_expansions.json',{cache:'no-store'})
+        ]);
+        if(!knowledgeResponse.ok||!expansionResponse.ok)throw new Error('内容库加载失败');
+        state.data=await knowledgeResponse.json();
+        const expansions=await expansionResponse.json();
+        state.data.articles.forEach(article=>{article.expansion=expansions.expansions[article.id]||null;});
+        renderCategoryPanel();
+        renderStats();
+        renderHome();
+        const requestedArticle=new URLSearchParams(window.location.search).get('article');
+        if(requestedArticle&&articleById(requestedArticle))showArticle(requestedArticle);
+    }catch(error){
+        panel.innerHTML='<div class="error-box">内容加载失败，请刷新页面重试。</div>';
+    }
+}
+
+function renderStats(){
+    const total=state.data.articles.length;
+    const completedCount=state.data.articles.filter(completed).length;
+    const quizScores=Object.values(state.progress).map(item=>item.score).filter(score=>Number.isFinite(score));
+    document.getElementById('completedCount').textContent=completedCount;
+    document.getElementById('completedMeta').textContent=`共 ${total} 篇内容`;
+    document.getElementById('overallProgress').textContent=Math.round(completedCount/total*100)+'%';
+    document.getElementById('bookmarkCount').textContent=state.bookmarks.size;
+    document.getElementById('quizAverage').textContent=quizScores.length?Math.round(quizScores.reduce((sum,score)=>sum+score,0)/quizScores.length)+'%':'--';
+}
+
+function renderCategoryPanel(){
+    const panel=document.getElementById('categoryPanel');
+    const allCount=state.data.articles.length;
+    const entries=[['all',{name:'全部内容',description:''},allCount],...Object.entries(state.data.categories).map(([key,value])=>[key,value,state.data.articles.filter(article=>article.category===key).length])];
+    panel.innerHTML='<div class="category-title">内容分类</div>'+entries.map(([key,value,count])=>`
+        <button class="category-btn ${state.category===key?'active':''}" data-category="${key}">
+            <span>${escapeHtml(value.name)}</span><span class="category-count">${count}</span>
+        </button>`).join('');
+    panel.querySelectorAll('.category-btn').forEach(button=>button.onclick=()=>{
+        state.category=button.dataset.category;
+        renderCategoryPanel();
+        renderHome();
+    });
+}
+
+function filteredArticles(){
+    const query=state.search.trim().toLowerCase();
+    return state.data.articles.filter(article=>{
+        if(state.category!=='all'&&article.category!==state.category)return false;
+        if(state.filter==='unread'&&completed(article))return false;
+        if(state.filter==='bookmarked'&&!state.bookmarks.has(article.id))return false;
+        if(query){
+            const expansion=article.expansion||{};
+            const searchable=[article.title,article.subtitle,article.summary,...(article.tags||[]),...article.sections.flatMap(section=>[section.title,...(section.paragraphs||[]),...(section.bullets||[])]),...(expansion.actions||[]),...(expansion.avoid||[]),expansion.scenario||'',expansion.help||''].join(' ').toLowerCase();
+            if(!searchable.includes(query))return false;
+        }
+        return true;
+    }).sort((a,b)=>Number(completed(a))-Number(completed(b)));
+}
+
+function renderHome(){
+    const featured=articleById(state.lastArticle)||state.data.articles.find(article=>!completed(article))||state.data.articles[0];
+    document.getElementById('featuredArea').innerHTML=featured?`
+        <div class="featured-card">
+            <div>
+                <div class="featured-label">${completed(featured)?'继续复习':'继续学习'}</div>
+                <div class="featured-title">${escapeHtml(featured.title)}</div>
+                <div class="featured-text">${escapeHtml(featured.summary)}</div>
+            </div>
+            <button class="primary-btn" data-article="${featured.id}">${completed(featured)?'再次阅读':'继续阅读'}</button>
+        </div>`:'';
+    document.querySelector('#featuredArea [data-article]')?.addEventListener('click',event=>showArticle(event.currentTarget.dataset.article));
+    const articles=filteredArticles();
+    const grid=document.getElementById('articleGrid');
+    if(!articles.length){
+        grid.innerHTML='<div class="empty-state">没有找到符合条件的文章。<br>可以尝试更换分类、清除搜索词或切换筛选条件。</div>';
+        return;
+    }
+    grid.innerHTML=articles.map(article=>{
+        const isCompleted=completed(article);
+        const isBookmarked=state.bookmarks.has(article.id);
+        const accent=article.accent||'#5aa8c4';
+        return `<article class="article-card" data-article="${article.id}">
+            <div class="article-top">
+                <div class="article-icon" style="color:${accent};background:${accent}18">${ICONS[article.icon]||ICONS.spark}</div>
+                <button class="bookmark-btn ${isBookmarked?'active':''}" data-bookmark="${article.id}" title="${isBookmarked?'取消收藏':'收藏文章'}">
+                    <svg viewBox="0 0 24 24" fill="${isBookmarked?'currentColor':'none'}" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+                </button>
+            </div>
+            <div class="article-title">${escapeHtml(article.title)}</div>
+            <div class="article-subtitle">${escapeHtml(article.subtitle)}</div>
+            <div class="article-meta">
+                <div class="article-tags"><span class="tag">${categoryName(article.category)}</span><span class="tag">${article.minutes}分钟</span></div>
+                <span class="${isCompleted?'completion':''}">${isCompleted?'已完成':article.level}</span>
+            </div>
+            <div class="article-progress"><span style="width:${isCompleted?100:0}%"></span></div>
+        </article>`;
+    }).join('');
+    grid.querySelectorAll('.article-card').forEach(card=>card.addEventListener('click',event=>{
+        if(event.target.closest('[data-bookmark]'))return;
+        showArticle(card.dataset.article);
+    }));
+    grid.querySelectorAll('[data-bookmark]').forEach(button=>button.addEventListener('click',event=>{
+        event.stopPropagation();
+        const id=button.dataset.bookmark;
+        if(state.bookmarks.has(id))state.bookmarks.delete(id);else state.bookmarks.add(id);
+        saveBookmarks();renderStats();renderHome();
+    }));
+}
+
+function showView(id){
+    document.querySelectorAll('.view').forEach(view=>view.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+function showArticle(id){
+    const article=articleById(id);
+    if(!article)return;
+    state.currentArticle=article;
+    state.lastArticle=id;
+    localStorage.setItem('focusguard_last_knowledge_article',id);
+    const isCompleted=completed(article);
+    const isBookmarked=state.bookmarks.has(article.id);
+    const sections=article.sections.map(section=>`
+        <section class="article-section">
+            <h3>${escapeHtml(section.title)}</h3>
+            ${(section.paragraphs||[]).map(paragraph=>`<p>${escapeHtml(paragraph)}</p>`).join('')}
+            ${section.bullets?.length?`<ul>${section.bullets.map(item=>`<li>${escapeHtml(item)}</li>`).join('')}</ul>`:''}
+        </section>`).join('');
+    const expansion=article.expansion;
+    const expansionHtml=expansion?`
+        <div class="extension-grid">
+            <div class="extension-card action"><div class="extension-title">家庭行动清单</div><ul>${(expansion.actions||[]).map(item=>`<li>${escapeHtml(item)}</li>`).join('')}</ul></div>
+            <div class="extension-card avoid"><div class="extension-title">更容易踩坑的做法</div><ul>${(expansion.avoid||[]).map(item=>`<li>${escapeHtml(item)}</li>`).join('')}</ul></div>
+        </div>
+        <div class="scenario-box"><h4>${escapeHtml(expansion.scenario_title||'家庭场景')}</h4><p>${escapeHtml(expansion.scenario||'')}</p></div>
+        <div class="help-box"><strong>什么时候需要额外帮助：</strong>${escapeHtml(expansion.help||'')}</div>`:'';
+    const view=document.getElementById('articleView');
+    view.innerHTML=`
+        <div class="view-top">
+            <button class="ghost-btn" id="backHomeBtn">返回智库</button>
+            <div class="view-actions">
+                <button class="ghost-btn" id="articleBookmarkBtn">${isBookmarked?'取消收藏':'收藏文章'}</button>
+                <button class="primary-btn" id="startQuizBtn">开始学习检测</button>
+            </div>
+        </div>
+        <header class="article-header">
+            <div class="article-category">${categoryName(article.category)}</div>
+            <h2>${escapeHtml(article.title)}</h2>
+            <p class="summary">${escapeHtml(article.summary)}</p>
+            <div class="meta"><span>阅读约 ${article.minutes} 分钟</span><span>难度：${article.level}</span><span>${isCompleted?'已完成':'尚未完成'}</span></div>
+        </header>
+        <div class="article-body">${sections}<div class="tip-box"><strong>实践提示：</strong>${escapeHtml(article.tip)}</div>${expansionHtml}</div>
+        <div class="article-footer">
+            <div class="disclaimer">内容用于家庭教育参考，不替代医疗诊断或个体化治疗建议。涉及药物、诊断和严重情绪行为问题时请咨询专业人员。</div>
+            <button class="primary-btn" id="articleQuizBtn2">完成测验并标记学习</button>
+        </div>`;
+    showView('articleView');
+    document.getElementById('backHomeBtn').onclick=()=>{showView('homeView');renderStats();renderHome();};
+    document.getElementById('articleBookmarkBtn').onclick=()=>{
+        if(state.bookmarks.has(article.id))state.bookmarks.delete(article.id);else state.bookmarks.add(article.id);
+        saveBookmarks();showArticle(article.id);
+    };
+    document.getElementById('startQuizBtn').onclick=()=>startQuiz(article);
+    document.getElementById('articleQuizBtn2').onclick=()=>startQuiz(article);
+}
+
+function startQuiz(article){
+    state.currentArticle=article;
+    state.quiz={questionIndex:0,score:0,selected:null,answered:false};
+    renderQuiz();
+    showView('quizView');
+}
+
+function renderQuiz(){
+    const article=state.currentArticle;
+    const quiz=article.quiz;
+    const question=quiz[state.quiz.questionIndex];
+    const view=document.getElementById('quizView');
+    view.innerHTML=`
+        <div class="view-top">
+            <button class="ghost-btn" id="quitQuizBtn">返回文章</button>
+            <span class="tag">${state.quiz.questionIndex+1} / ${quiz.length}</span>
+        </div>
+        <div class="quiz-progress"><span style="width:${(state.quiz.questionIndex/quiz.length)*100}%"></span></div>
+        <div class="question-label">学习检测 · ${escapeHtml(article.title)}</div>
+        <h2 class="question-title">${escapeHtml(question.q)}</h2>
+        <div id="quizOptions">${question.options.map((option,index)=>`<button class="quiz-option ${state.quiz.selected===index?'selected':''}" data-option="${index}"><span class="option-letter">${String.fromCharCode(65+index)}</span>${escapeHtml(option)}</button>`).join('')}</div>
+        <div class="quiz-feedback" id="quizFeedback"></div>
+        <div class="quiz-actions"><button class="primary-btn" id="quizSubmitBtn">提交答案</button></div>`;
+    view.querySelectorAll('.quiz-option').forEach(button=>button.onclick=()=>{
+        if(state.quiz.answered)return;
+        state.quiz.selected=Number(button.dataset.option);
+        view.querySelectorAll('.quiz-option').forEach(item=>item.classList.toggle('selected',item===button));
+    });
+    document.getElementById('quitQuizBtn').onclick=()=>showArticle(article.id);
+    document.getElementById('quizSubmitBtn').onclick=()=>submitQuizAnswer(question);
+}
+
+function submitQuizAnswer(question){
+    if(state.quiz.answered)return;
+    if(state.quiz.selected===null){
+        const feedback=document.getElementById('quizFeedback');
+        feedback.className='quiz-feedback wrong show';feedback.textContent='请先选择一个答案。';return;
+    }
+    state.quiz.answered=true;
+    const correct=state.quiz.selected===question.answer;
+    if(correct)state.quiz.score++;
+    const feedback=document.getElementById('quizFeedback');
+    feedback.className='quiz-feedback '+(correct?'correct':'wrong')+' show';
+    feedback.innerHTML=`<strong>${correct?'回答正确':'回答错误'}。</strong> ${escapeHtml(question.explanation)}`;
+    document.querySelectorAll('.quiz-option').forEach(button=>{
+        button.disabled=true;
+        button.classList.toggle('selected',Number(button.dataset.option)===state.quiz.selected);
+        if(Number(button.dataset.option)===question.answer)button.classList.add('selected');
+    });
+    const button=document.getElementById('quizSubmitBtn');
+    if(state.quiz.questionIndex+1<state.currentArticle.quiz.length){
+        button.textContent='下一题';
+        button.onclick=()=>{state.quiz.questionIndex++;state.quiz.selected=null;state.quiz.answered=false;renderQuiz();};
+    }else{
+        button.textContent='查看结果';
+        button.onclick=()=>finishQuiz();
+    }
+}
+
+function finishQuiz(){
+    const article=state.currentArticle;
+    const total=article.quiz.length;
+    const percent=Math.round(state.quiz.score/total*100);
+    const passed=percent>=60;
+    if(passed){
+        state.progress[article.id]={completed:true,score:percent,completedAt:new Date().toISOString()};
+        saveProgress();
+    }
+    document.getElementById('quizView').innerHTML=`
+        <div class="quiz-result">
+            <div class="result-score">${percent}<small>分</small></div>
+            <div class="result-title">${passed?'已完成本篇学习':'本次测验尚未通过'}</div>
+            <div class="result-copy">${passed?'学习记录和测验成绩已保存，可以继续阅读下一篇内容。':'建议先复习文章内容，再进行一次学习检测。通过分数为60分。'}</div>
+            <div class="quiz-actions" style="justify-content:center;margin-top:16px">
+                <button class="ghost-btn" id="quizBackHome">返回智库</button>
+                <button class="primary-btn" id="quizAction">${passed?'继续阅读':'重新检测'}</button>
+            </div>
+        </div>`;
+    document.getElementById('quizBackHome').onclick=()=>{showView('homeView');renderStats();renderCategoryPanel();renderHome();};
+    document.getElementById('quizAction').onclick=()=>passed?showArticle(article.id):startQuiz(article);
+    renderStats();
+}
+
+document.getElementById('searchInput').addEventListener('input',event=>{state.search=event.target.value;renderHome();});
+document.getElementById('articleFilter').addEventListener('change',event=>{state.filter=event.target.value;renderHome();});
+loadKnowledge();
+</script>
+</body>
+</html>

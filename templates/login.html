@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusGuard · 登录</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+<main class="auth-shell">
+    <section class="brand-panel">
+        <div class="brand-top">
+            <div class="logo-mark">FG</div>
+            <div class="brand-name">FocusGuard<small>ATTENTION TRAINING</small></div>
+        </div>
+
+        <div class="brand-content">
+            <div class="brand-eyebrow">TRAIN · TRACK · GROW</div>
+            <h1 class="brand-title">让专注成为<br><span>可训练、可记录、可成长</span>的能力</h1>
+            <p class="brand-desc">从注意力评估到每日训练计划，再到数据复盘与家长协作，FocusGuard 为儿童专注力发展提供连续支持。</p>
+            <div class="brand-features">
+                <div class="brand-feature">
+                    <div class="brand-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6l1 2h3v16H5V5h3z"/><path d="M9 11h6M9 15h4"/></svg></div>
+                    <strong>个性化计划</strong><span>根据真实训练表现动态安排任务</span>
+                </div>
+                <div class="brand-feature">
+                    <div class="brand-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16 9 11l4 3 7-8"/><path d="M15 6h5v5"/></svg></div>
+                    <strong>多维训练</strong><span>视觉注意、抑制控制与执行切换</span>
+                </div>
+                <div class="brand-feature">
+                    <div class="brand-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+                    <strong>连续追踪</strong><span>趋势、日历、能力画像和成长报告</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="focus-preview">
+            <div class="focus-ring"><strong>70</strong></div>
+            <div class="focus-preview-copy"><strong>今日专注状态预览</strong><span>完成训练后，系统会生成状态指数与下一步建议</span></div>
+        </div>
+
+        <div class="brand-footer">
+            <span class="privacy-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>儿童数据隐私保护</span>
+            <span>FocusGuard v2.0</span>
+        </div>
+    </section>
+
+    <section class="form-panel">
+        <div class="auth-form-wrap">
+            <header class="form-header">
+                <div class="form-kicker">WELCOME BACK</div>
+                <h2 class="form-title">欢迎回来</h2>
+                <p class="form-subtitle">选择身份并登录，继续今天的专注训练与成长记录。</p>
+            </header>
+
+            <div class="role-pick">
+                <div class="role-item" data-role="parent" onclick="pickRole('parent')">
+                    <div class="ri">家长</div>
+                    <div class="rt">家长端</div>
+                    <span class="rs">管理训练 · 查看报告</span>
+                </div>
+                <div class="role-item active" data-role="child" onclick="pickRole('child')">
+                    <div class="ri">学生</div>
+                    <div class="rt">学生端</div>
+                    <span class="rs">开启今日专注计划</span>
+                </div>
+            </div>
+
+            <div class="error" id="errBox"></div>
+            <div class="field">
+                <label for="username">用户名</label>
+                <input id="username" autocomplete="username" placeholder="请输入用户名">
+            </div>
+            <div class="field">
+                <label for="password">密码</label>
+                <input id="password" type="password" autocomplete="current-password" placeholder="请输入密码">
+            </div>
+
+            <button class="btn-login" onclick="doLogin()">登 录</button>
+            <button class="btn-register" onclick="window.location.href='/register'">创建新账号</button>
+
+            <div class="divider">演示账号</div>
+            <div class="test-account" onclick="fillTest()">用户名 <b>test</b> / 密码 <b>123456</b> · 点击填入</div>
+        </div>
+    </section>
+</main>
+
+<footer class="page-footer">© FocusGuard v2.0 · 专注力训练与成长追踪系统 · 保护儿童隐私</footer>
+
+<script>
+let currentRole='child';
+function pickRole(role){
+    currentRole=role;
+    document.querySelectorAll('.role-item').forEach(item=>item.classList.toggle('active',item.dataset.role===role));
+}
+function fillTest(){
+    document.getElementById('username').value='test';
+    document.getElementById('password').value='123456';
+}
+function showErr(message){
+    const box=document.getElementById('errBox');
+    box.innerText=message;
+    box.style.display='block';
+}
+async function doLogin(){
+    const username=document.getElementById('username').value.trim();
+    const password=document.getElementById('password').value;
+    if(!username||!password){showErr('请输入用户名和密码');return;}
+    document.getElementById('errBox').style.display='none';
+    try{
+        const response=await fetch('/api/login',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({username,password})
+        });
+        const data=await response.json();
+        if(data.success){
+            const user=data.user||{};
+            user.role=currentRole;
+            localStorage.setItem('focusguard_user',JSON.stringify(user));
+            window.location.href=currentRole==='parent'?'/parent':'/';
+        }else{
+            showErr(data.error||'用户名或密码错误');
+        }
+    }catch(error){
+        showErr('网络连接异常，请稍后再试');
+    }
+}
+document.getElementById('password').addEventListener('keydown',event=>{if(event.key==='Enter')doLogin();});
+document.getElementById('username').addEventListener('keydown',event=>{if(event.key==='Enter')document.getElementById('password').focus();});
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# FocusGuard 专注力训练系统 - 依赖清单
+flask==2.3.3
+flask-cors==4.0.0
+flask-sqlalchemy==3.1.1
+reportlab==4.0.4
+Pillow==10.0.0
+opencv-python==4.8.1.78
+numpy==1.26.2
+mediapipe==0.10.35
+edge-tts==7.3.1
+requests==2.31.0
+ultralytics==8.0.218
+python-dotenv==1.0.0
+rich==13.7.0
+psutil==5.9.6
+waitress==3.0.2

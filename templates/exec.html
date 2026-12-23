@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>执行功能训练 · FocusGuard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#2d5a7a;--blue:#3d7a9a;--cyan:#5aa8c4;--mint:#5f9f82;--line:rgba(61,122,154,.11);--panel:#fff;--muted:rgba(45,90,122,.56)}
+body{font-family:-apple-system,'Segoe UI','PingFang SC','Helvetica Neue',sans-serif;background:linear-gradient(180deg,#f7fafd,#f0f6fa);color:var(--navy);min-height:100vh;padding:22px;padding-bottom:140px}
+.shell{max-width:980px;margin:0 auto}
+.page-header{text-align:center;margin-bottom:16px}
+.page-title{font-size:24px;font-weight:700;letter-spacing:1px}
+.subtitle{font-size:12px;color:var(--muted);margin-top:5px}
+.control-panel{background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px;box-shadow:0 8px 24px rgba(61,122,154,.06)}
+.control-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.control-label{font-size:11px;color:var(--muted);margin-right:2px}
+.choicebtn,.actionbtn{border:1px solid #d3e1ea;background:#fff;color:var(--blue);border-radius:12px;padding:8px 13px;font:inherit;font-size:12px;cursor:pointer;transition:.18s}
+.choicebtn:hover:not(:disabled),.actionbtn:hover:not(:disabled){border-color:var(--cyan);background:#eff8fc}
+.choicebtn.active{background:linear-gradient(135deg,var(--cyan),var(--blue));border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(61,122,154,.22)}
+.actionbtn.primary{background:linear-gradient(135deg,#54a4b8,#356f8e);border-color:transparent;color:#fff}
+.actionbtn.danger{color:#a84f4f;border-color:#ead1d1;background:#fff8f8}
+.choicebtn:disabled,.actionbtn:disabled{opacity:.45;cursor:not-allowed}
+.hud{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:12px}
+.hud-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 11px;text-align:center}
+.hud-value{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--blue)}
+.hud-label{font-size:9px;color:var(--muted);margin-top:3px}
+.session-track{height:7px;background:#e7f0f5;border-radius:999px;overflow:hidden;margin-bottom:12px}
+.session-fill{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),#78b99c);transition:width .2s linear}
+.rule-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#eaf4fb,#e0f0f7);border-radius:15px;padding:12px 16px;margin-bottom:12px}
+.rule-main{display:flex;align-items:center;gap:10px}
+.rule-tag{font-size:10px;padding:3px 8px;border-radius:999px;background:#fff;color:var(--blue);font-weight:600}
+.rule-text{font-size:16px;font-weight:700;color:var(--navy)}
+.rule-note{font-size:10px;color:var(--muted)}
+.stage{position:relative;min-height:330px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 12px 36px rgba(61,122,154,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.stage::before{content:"";position:absolute;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(90,168,196,.09),transparent 68%);top:-120px;right:-70px}
+.trial-kicker{font-size:11px;color:var(--muted);letter-spacing:1px;margin-bottom:14px;z-index:1}
+.stimulus-cluster{display:flex;align-items:center;justify-content:center;gap:14px;min-height:108px;transition:.16s;z-index:1}
+.shape{width:72px;height:72px;background:#d45d5d;box-shadow:inset 0 -8px 12px rgba(0,0,0,.08),0 6px 14px rgba(45,90,122,.12);flex-shrink:0}
+.shape.circle{border-radius:50%}
+.shape.square{border-radius:14px}
+.shape.triangle{clip-path:polygon(50% 2%,98% 96%,2% 96%);border-radius:0}
+.stimulus-cluster.three .shape{width:60px;height:60px}
+.compare-wrap{display:flex;align-items:center;gap:26px;z-index:1}
+.compare-card{min-width:150px;min-height:120px;border:1px solid #dbe7ee;border-radius:16px;background:#f9fcfe;display:flex;align-items:center;justify-content:center;gap:9px;padding:12px}
+.compare-card .shape{width:54px;height:54px}
+.compare-vs{font-size:12px;color:var(--muted);font-weight:700}
+.sequence-row{display:flex;align-items:center;justify-content:center;gap:10px;z-index:1;flex-wrap:wrap}
+.sequence-item,.sequence-question{width:58px;height:58px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:#f7fafd;border:1px solid #dbe7ee}
+.sequence-item .shape{width:38px;height:38px}
+.sequence-question{font-size:22px;color:var(--muted);font-weight:700;background:#fff;border-style:dashed}
+.direction-symbol{font-size:82px;line-height:1;color:var(--blue);z-index:1;font-family:'Segoe UI Symbol',sans-serif;text-shadow:0 6px 12px rgba(61,122,154,.12)}
+.direction-caption{font-size:11px;color:var(--muted);margin-top:8px;z-index:1}
+.stop-signal{min-width:190px;min-height:112px;border-radius:18px;border:4px solid #c85757;background:#fff4f4;color:#ad4141;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;letter-spacing:3px;box-shadow:0 8px 22px rgba(196,106,106,.14);z-index:1}
+.rule-switch-overlay{position:absolute;inset:0;background:rgba(255,255,255,.96);z-index:5;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;text-align:center}
+.rule-switch-overlay.show{display:flex;animation:fade .22s ease}
+.switch-title{font-size:22px;font-weight:800;color:var(--blue)}
+.switch-sub{font-size:12px;color:var(--muted)}
+.options{display:grid;grid-template-columns:repeat(3,minmax(100px,1fr));gap:10px;width:100%;max-width:600px;margin-top:20px;z-index:1}
+.options.two{grid-template-columns:repeat(2,minmax(120px,1fr));max-width:430px}
+.options.four{grid-template-columns:repeat(2,minmax(130px,1fr));max-width:460px}
+.answer-btn{min-height:54px;border:1.5px solid #d4e2ea;border-radius:14px;background:#fff;color:var(--navy);font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:.15s}
+.answer-btn:hover:not(:disabled){transform:translateY(-2px);border-color:var(--cyan);box-shadow:0 7px 18px rgba(61,122,154,.1)}
+.answer-btn:disabled{opacity:.42;cursor:default}
+.color-dot{width:13px;height:13px;border-radius:50%;display:inline-block}
+.feedback{height:28px;margin-top:14px;font-size:13px;font-weight:600;color:var(--muted);z-index:1}
+.feedback.good{color:#3a8a5a}.feedback.bad{color:#b45050}.feedback.warn{color:#b47b29}
+.hint-line{font-size:11px;color:var(--muted);text-align:center;margin:12px auto 0;max-width:650px;line-height:1.65}
+.report{display:none;background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:14px}
+.report.show{display:block;animation:fade .3s ease}
+.report-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.report-title{font-size:17px;font-weight:700}
+.report-level{font-size:12px;padding:4px 10px;border-radius:999px;background:#e8f5ee;color:#3c805d;font-weight:600}
+.report-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.report-metric{background:#f7fafd;border-radius:12px;padding:12px;text-align:center}
+.report-value{font-size:20px;font-weight:700;color:var(--blue)}
+.report-label{font-size:10px;color:var(--muted);margin-top:3px}
+.report-note{font-size:12px;line-height:1.7;color:var(--muted);margin-top:12px;padding:10px 12px;background:#f7fafd;border-radius:10px}
+.report-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:720px){
+  body{padding:14px;padding-bottom:150px}
+  .hud{grid-template-columns:repeat(2,1fr)}
+  .hud-card:last-child{grid-column:span 2}
+  .stage{min-height:340px}
+  .options{grid-template-columns:1fr}
+  .options.four{grid-template-columns:repeat(2,1fr)}
+  .compare-wrap{gap:12px}
+  .compare-card{min-width:120px}
+  .report-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="page-header">
+    <div class="page-title">执行控制舱</div>
+    <div class="subtitle">规则切换 · 反应抑制 · 时间管理</div>
+  </div>
+
+  <div class="control-panel">
+    <div class="control-group">
+      <span class="control-label">难度</span>
+      <button class="choicebtn active" data-level="1" onclick="setLevel(this,1)">基础</button>
+      <button class="choicebtn" data-level="2" onclick="setLevel(this,2)">进阶</button>
+      <button class="choicebtn" data-level="3" onclick="setLevel(this,3)">挑战</button>
+    </div>
+    <div class="control-group">
+      <span class="control-label">时长</span>
+      <button class="choicebtn duration-btn" data-duration="60" onclick="setDuration(this,60)">60秒</button>
+      <button class="choicebtn duration-btn active" data-duration="90" onclick="setDuration(this,90)">90秒</button>
+      <button class="choicebtn duration-btn" data-duration="120" onclick="setDuration(this,120)">120秒</button>
+    </div>
+    <div class="control-group">
+      <button class="actionbtn primary" id="startBtn" onclick="startSession()">开始训练</button>
+      <button class="actionbtn" id="pauseBtn" onclick="togglePause()" disabled>暂停</button>
+      <button class="actionbtn danger" id="finishBtn" onclick="finishSession(true)" disabled>结束本轮</button>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="hud-card"><div class="hud-value" id="timeValue">01:30</div><div class="hud-label">剩余时间</div></div>
+    <div class="hud-card"><div class="hud-value" id="trialValue">0</div><div class="hud-label">已完成试次</div></div>
+    <div class="hud-card"><div class="hud-value" id="scoreValue">0</div><div class="hud-label">当前得分</div></div>
+    <div class="hud-card"><div class="hud-value" id="accuracyValue">--</div><div class="hud-label">任务准确率</div></div>
+    <div class="hud-card"><div class="hud-value" id="streakValue">0</div><div class="hud-label">连续正确</div></div>
+  </div>
+  <div class="session-track"><div class="session-fill" id="sessionFill"></div></div>
+
+  <div class="rule-strip">
+    <div class="rule-main">
+      <span class="rule-tag" id="ruleTag">当前规则</span>
+      <span class="rule-text" id="ruleText">按颜色选择</span>
+    </div>
+    <span class="rule-note" id="levelNote">基础：规则较稳定，反应时间宽松</span>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="rule-switch-overlay" id="switchOverlay">
+      <div class="switch-title" id="switchTitle">规则切换</div>
+      <div class="switch-sub" id="switchSub">请准备按新规则作答</div>
+    </div>
+    <div class="trial-kicker" id="trialKicker">点击开始训练后进入任务</div>
+    <div class="stimulus-cluster" id="stimulusCluster">
+      <div class="shape circle" style="background:#6f9fc4"></div>
+    </div>
+    <div class="options" id="answerOptions">
+      <button class="answer-btn" disabled>等待开始</button>
+      <button class="answer-btn" disabled>等待开始</button>
+      <button class="answer-btn" disabled>等待开始</button>
+    </div>
+    <div class="feedback" id="feedback">看清规则再作答</div>
+  </div>
+  <div class="hint-line">正常试次按当前规则选择；出现红色“停止”时不要点击。规则会突然切换，请关注顶部提示。</div>
+
+  <div class="report" id="report">
+    <div class="report-head">
+      <div class="report-title">本轮执行功能报告</div>
+      <div class="report-level" id="reportLevel">--</div>
+    </div>
+    <div class="report-grid">
+      <div class="report-metric"><div class="report-value" id="rScore">0</div><div class="report-label">综合得分</div></div>
+      <div class="report-metric"><div class="report-value" id="rAccuracy">0%</div><div class="report-label">任务准确率</div></div>
+      <div class="report-metric"><div class="report-value" id="rInhibition">0%</div><div class="report-label">停止信号正确率</div></div>
+      <div class="report-metric"><div class="report-value" id="rReaction">0ms</div><div class="report-label">平均反应时间</div></div>
+      <div class="report-metric"><div class="report-value" id="rSwitchCost">0ms</div><div class="report-label">规则切换代价</div></div>
+      <div class="report-metric"><div class="report-value" id="rTrials">0</div><div class="report-label">完成试次</div></div>
+    </div>
+    <div class="report-note" id="reportNote"></div>
+    <div class="report-actions">
+      <button class="actionbtn" onclick="closeReport()">关闭报告</button>
+      <button class="actionbtn primary" id="saveBtn" onclick="saveRecord()">保存到训练记录</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const RULES={
+  color:{
+    label:'按颜色选择',
+    mode:'classify',
+    key:'color',
+    options:[
+      {value:'red',label:'红色',color:'#d45d5d'},
+      {value:'blue',label:'蓝色',color:'#5f91c9'},
+      {value:'yellow',label:'黄色',color:'#d6ad45'}
+    ]
+  },
+  shape:{
+    label:'按形状选择',
+    mode:'classify',
+    key:'shape',
+    options:[
+      {value:'circle',label:'圆形'},
+      {value:'square',label:'方形'},
+      {value:'triangle',label:'三角形'}
+    ]
+  },
+  count:{
+    label:'按数量选择',
+    mode:'classify',
+    key:'count',
+    options:[
+      {value:1,label:'1个'},
+      {value:2,label:'2个'},
+      {value:3,label:'3个'}
+    ]
+  },
+  colorReverse:{
+    label:'选择相反颜色',
+    mode:'classify',
+    key:'color',
+    options:[
+      {value:'red',label:'红色',color:'#d45d5d'},
+      {value:'blue',label:'蓝色',color:'#5f91c9'}
+    ]
+  },
+  shapeReverse:{
+    label:'选择相反形状',
+    mode:'classify',
+    key:'shape',
+    options:[
+      {value:'circle',label:'圆形'},
+      {value:'square',label:'方形'}
+    ]
+  },
+  compare:{
+    label:'比较两组是否相同',
+    mode:'compare',
+    options:[
+      {value:'same',label:'完全相同'},
+      {value:'different',label:'存在不同'}
+    ]
+  },
+  sequence:{
+    label:'找出规律并选择下一项',
+    mode:'sequence',
+    options:[
+      {value:'circle',label:'圆形'},
+      {value:'square',label:'方形'},
+      {value:'triangle',label:'三角形'}
+    ]
+  },
+  direction:{
+    label:'选择箭头方向',
+    mode:'direction',
+    options:[
+      {value:'up',label:'向上'},
+      {value:'right',label:'向右'},
+      {value:'down',label:'向下'},
+      {value:'left',label:'向左'}
+    ]
+  },
+  directionReverse:{
+    label:'选择相反方向',
+    mode:'direction',
+    options:[
+      {value:'up',label:'向上'},
+      {value:'right',label:'向右'},
+      {value:'down',label:'向下'},
+      {value:'left',label:'向左'}
+    ]
+  }
+};
+const LEVELS={
+  1:{
+    name:'基础',
+    switchEvery:8,
+    noGoRate:0,
+    responseMs:4200,
+    feedbackMs:700,
+    switchCueMs:1100,
+    rules:['color','shape','compare','direction'],
+    note:'基础：颜色、形状、比较和方向，8题切换一次，没有停止信号'
+  },
+  2:{
+    name:'进阶',
+    switchEvery:4,
+    noGoRate:.22,
+    responseMs:3000,
+    feedbackMs:540,
+    switchCueMs:800,
+    rules:['color','shape','count','compare','sequence','direction'],
+    note:'进阶：增加数量与序列补全，4题切换一次，并加入停止信号'
+  },
+  3:{
+    name:'挑战',
+    switchEvery:2,
+    noGoRate:.34,
+    responseMs:1900,
+    feedbackMs:420,
+    switchCueMs:480,
+    rules:['color','shape','count','compare','sequence','direction','colorReverse','shapeReverse','directionReverse'],
+    note:'挑战：加入全部反向指令，2题切换一次，反应窗口最短'
+  }
+};
+const COLORS={
+  red:{label:'红色',hex:'#d45d5d'},
+  blue:{label:'蓝色',hex:'#5f91c9'},
+  yellow:{label:'黄色',hex:'#d6ad45'}
+};
+const SHAPES=['circle','square','triangle'];
+const COLOR_OPPOSITE={red:'blue',blue:'red'};
+const SHAPE_OPPOSITE={circle:'square',square:'circle'};
+const DIRECTION_SYMBOL={up:'↑',right:'→',down:'↓',left:'←'};
+const DIRECTION_OPPOSITE={up:'down',down:'up',left:'right',right:'left'};
+
+let state={};
+let sessionTimer=null;
+let trialTimer=null;
+let deadlineTimer=null;
+let pausedElapsed=0;
+let pauseStarted=0;
+
+function freshState(){
+  return {
+    running:false,paused:false,level:1,duration:90,sessionMs:90000,
+    rule:'color',previousRule:'color',trial:0,correct:0,wrong:0,missed:0,
+    noGoTrials:0,noGoCorrect:0,noGoErrors:0,streak:0,bestStreak:0,
+    reactionTimes:[],switchTimes:[],repeatTimes:[],
+    accepting:false,noGo:false,currentAnswer:null,currentSwitch:false,
+    startedAt:0,accumulatedMs:0,trialStartedAt:0,lastNoGo:false
+  };
+}
+state=freshState();
+
+function setLevel(button,level){
+  if(state.running)return;
+  state.level=level;
+  document.querySelectorAll('[data-level]').forEach(item=>item.classList.remove('active'));
+  button.classList.add('active');
+  document.getElementById('levelNote').textContent=LEVELS[level].note;
+}
+
+function setDuration(button,duration){
+  if(state.running)return;
+  state.duration=duration;
+  state.sessionMs=duration*1000;
+  document.querySelectorAll('.duration-btn').forEach(item=>item.classList.remove('active'));
+  button.classList.add('active');
+  if(!state.running)updateHud(0);
+}
+
+function shuffle(items){
+  const copy=[...items];
+  for(let i=copy.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [copy[i],copy[j]]=[copy[j],copy[i]];
+  }
+  return copy;
+}
+
+function randomItem(items){return items[Math.floor(Math.random()*items.length)]}
+function clamp(value,min,max){return Math.max(min,Math.min(max,value))}
+
+function setMessage(text,tone){
+  const feedback=document.getElementById('feedback');
+  feedback.textContent=text;
+  feedback.className='feedback '+(tone||'');
+}
+
+function getElapsedMs(){
+  if(!state.running)return state.accumulatedMs;
+  if(state.paused)return state.accumulatedMs;
+  return Math.min(state.sessionMs,state.accumulatedMs+performance.now()-state.startedAt);
+}
+
+function updateHud(elapsed){
+  elapsed=elapsed===undefined?getElapsedMs():elapsed;
+  const remaining=Math.max(0,state.sessionMs-elapsed);
+  const seconds=Math.ceil(remaining/1000);
+  document.getElementById('timeValue').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+  document.getElementById('trialValue').textContent=state.trial;
+  document.getElementById('scoreValue').textContent=calcLiveScore();
+  const total=state.correct+state.wrong+state.missed;
+  document.getElementById('accuracyValue').textContent=total?Math.round(state.correct/total*100)+'%':'--';
+  document.getElementById('streakValue').textContent=state.streak;
+  document.getElementById('sessionFill').style.width=clamp(elapsed/state.sessionMs*100,0,100)+'%';
+}
+
+function calcAccuracy(){
+  const total=state.correct+state.wrong+state.missed;
+  return total?state.correct/total*100:0;
+}
+
+function calcInhibition(){
+  return state.noGoTrials?state.noGoCorrect/state.noGoTrials*100:100;
+}
+
+function average(values){
+  return values.length?values.reduce((sum,value)=>sum+value,0)/values.length:0;
+}
+
+function calcLiveScore(){
+  const accuracy=calcAccuracy();
+  const inhibition=calcInhibition();
+  const reaction=average(state.reactionTimes);
+  const speed=reaction?clamp(100-(reaction-350)/18,0,100):60;
+  if(!state.trial)return 0;
+  return Math.round(accuracy*.58+inhibition*.25+speed*.17);
+}
+
+function startSession(){
+  if(state.running)return;
+  clearSessionTimers();
+  const level=state.level;
+  const duration=state.duration;
+  state=freshState();
+  state.level=level;
+  state.duration=duration;
+  state.sessionMs=duration*1000;
+  state.running=true;
+  state.startedAt=performance.now();
+  state.accumulatedMs=0;
+  state.rule=randomItem(LEVELS[level].rules);
+  state.previousRule=state.rule;
+  document.getElementById('report').classList.remove('show');
+  document.getElementById('saveBtn').textContent='保存到训练记录';
+  document.getElementById('saveBtn').disabled=false;
+  document.getElementById('startBtn').disabled=true;
+  document.getElementById('pauseBtn').disabled=false;
+  document.getElementById('finishBtn').disabled=false;
+  document.getElementById('pauseBtn').textContent='暂停';
+  document.querySelectorAll('[data-level],.duration-btn').forEach(button=>button.disabled=true);
+  setRuleVisual(state.rule,false);
+  setMessage('准备开始，第一轮'+RULES[state.rule].label,'');
+  updateHud(0);
+  sessionTimer=setInterval(()=>{
+    if(!state.running)return;
+    const elapsed=getElapsedMs();
+    updateHud(elapsed);
+    if(elapsed>=state.sessionMs)finishSession(false);
+  },150);
+  trialTimer=setTimeout(nextTrial,500);
+}
+
+function chooseRule(){
+  const switches=state.trial>0&&state.trial%LEVELS[state.level].switchEvery===0;
+  if(!switches)return {rule:state.rule,switched:false};
+  const options=LEVELS[state.level].rules.filter(rule=>rule!==state.rule);
+  const nextRule=randomItem(options);
+  state.previousRule=state.rule;
+  state.rule=nextRule;
+  return {rule:nextRule,switched:true};
+}
+
+function nextTrial(){
+  if(!state.running||state.paused)return;
+  if(getElapsedMs()>=state.sessionMs){finishSession(false);return}
+  const ruleChange=chooseRule();
+  setRuleVisual(state.rule,ruleChange.switched);
+  if(ruleChange.switched){
+    state.accepting=false;
+    document.getElementById('switchTitle').textContent='规则切换：'+RULES[state.rule].label;
+    document.getElementById('switchSub').textContent='请先看清规则，再继续作答';
+    document.getElementById('switchOverlay').classList.add('show');
+    document.getElementById('answerOptions').querySelectorAll('button').forEach(button=>button.disabled=true);
+    setMessage('规则已切换，下一题按新规则作答','warn');
+    trialTimer=setTimeout(()=>{
+      document.getElementById('switchOverlay').classList.remove('show');
+      beginTrial(true);
+    },LEVELS[state.level].switchCueMs);
+  }else{
+    beginTrial(false);
+  }
+}
+
+function setRuleVisual(rule,switched){
+  document.getElementById('ruleText').textContent=RULES[rule].label;
+  document.getElementById('ruleTag').textContent=switched?'规则已切换':'当前规则';
+  document.getElementById('ruleTag').style.background=switched?'#fff0d9':'#fff';
+  document.getElementById('ruleTag').style.color=switched?'#a36b20':'#3d7a9a';
+}
+
+function beginTrial(switched){
+  if(!state.running||state.paused)return;
+  state.trial++;
+  state.currentSwitch=switched;
+  const level=LEVELS[state.level];
+  const trialData=buildTrialData(state.rule);
+  state.currentAnswer=trialData.answer;
+  state.noGo=state.trial>3&&!state.lastNoGo&&Math.random()<level.noGoRate;
+  state.lastNoGo=state.noGo;
+  state.accepting=true;
+  renderStimulus(trialData,state.noGo);
+  renderOptions(state.rule);
+  document.getElementById('trialKicker').textContent='第 '+state.trial+' 题 · '+RULES[state.rule].label;
+  setMessage(state.noGo?'停止信号：不要作答':'请按当前任务提示作答','');
+  document.getElementById('answerOptions').querySelectorAll('button').forEach(button=>button.disabled=false);
+  state.trialStartedAt=performance.now();
+  if(state.noGo){
+    deadlineTimer=setTimeout(noGoSuccess,900);
+  }else{
+    deadlineTimer=setTimeout(()=>trialMissed(),level.responseMs);
+  }
+}
+
+function buildTrialData(rule){
+  const mode=RULES[rule].mode;
+  if(mode==='compare'){
+    const left={
+      color:randomItem(Object.keys(COLORS)),
+      shape:randomItem(SHAPES),
+      count:Math.floor(Math.random()*3)+1
+    };
+    const right={...left};
+    const same=Math.random()>.5;
+    if(!same){
+      const changed=randomItem(['color','shape','count']);
+      if(changed==='color')right.color=randomItem(Object.keys(COLORS).filter(item=>item!==left.color));
+      else if(changed==='shape')right.shape=randomItem(SHAPES.filter(item=>item!==left.shape));
+      else right.count=right.count===1?2:1;
+    }
+    return {kind:'compare',left,right,answer:same?'same':'different'};
+  }
+  if(mode==='sequence'){
+    const shapes=shuffle(SHAPES).slice(0,3);
+    let sequence;
+    let answer;
+    if(state.level===1){
+      sequence=[shapes[0],shapes[1],shapes[0],shapes[1]];
+      answer=shapes[0];
+    }else if(state.level===2){
+      sequence=[shapes[0],shapes[0],shapes[1],shapes[1]];
+      answer=shapes[0];
+    }else{
+      sequence=[shapes[0],shapes[1],shapes[2],shapes[0],shapes[1]];
+      answer=shapes[2];
+    }
+    return {
+      kind:'sequence',
+      sequence:sequence.map(shape=>({shape,color:randomItem(Object.keys(COLORS))})),
+      answer
+    };
+  }
+  if(mode==='direction'){
+    const direction=randomItem(Object.keys(DIRECTION_SYMBOL));
+    return {
+      kind:'direction',
+      direction,
+      answer:rule==='directionReverse'?DIRECTION_OPPOSITE[direction]:direction
+    };
+  }
+  const color=randomItem(rule==='colorReverse'?['red','blue']:Object.keys(COLORS));
+  const shape=randomItem(rule==='shapeReverse'?['circle','square']:SHAPES);
+  const count=Math.floor(Math.random()*3)+1;
+  let answer;
+  if(rule==='colorReverse')answer=COLOR_OPPOSITE[color];
+  else if(rule==='shapeReverse')answer=SHAPE_OPPOSITE[shape];
+  else answer=({color,shape,count})[RULES[rule].key];
+  return {kind:'classify',color,shape,count,answer};
+}
+
+function makeShapeElement(shape,color,small){
+  const element=document.createElement('div');
+  element.className='shape '+shape+(small?' small':'');
+  element.style.background=COLORS[color].hex;
+  return element;
+}
+
+function renderStimulus(data,noGo){
+  const cluster=document.getElementById('stimulusCluster');
+  cluster.innerHTML='';
+  cluster.className='stimulus-cluster';
+  if(noGo){
+    const stop=document.createElement('div');
+    stop.className='stop-signal';
+    stop.textContent='停止';
+    cluster.appendChild(stop);
+    return;
+  }
+  if(data.kind==='compare'){
+    const wrap=document.createElement('div');
+    wrap.className='compare-wrap';
+    [data.left,data.right].forEach((card,index)=>{
+      const panel=document.createElement('div');
+      panel.className='compare-card';
+      for(let i=0;i<card.count;i++)panel.appendChild(makeShapeElement(card.shape,card.color,true));
+      wrap.appendChild(panel);
+      if(index===0){
+        const vs=document.createElement('div');
+        vs.className='compare-vs';
+        vs.textContent='对比';
+        wrap.appendChild(vs);
+      }
+    });
+    cluster.appendChild(wrap);
+    return;
+  }
+  if(data.kind==='sequence'){
+    const row=document.createElement('div');
+    row.className='sequence-row';
+    data.sequence.forEach(item=>{
+      const box=document.createElement('div');
+      box.className='sequence-item';
+      box.appendChild(makeShapeElement(item.shape,item.color,true));
+      row.appendChild(box);
+    });
+    const question=document.createElement('div');
+    question.className='sequence-question';
+    question.textContent='?';
+    row.appendChild(question);
+    cluster.appendChild(row);
+    return;
+  }
+  if(data.kind==='direction'){
+    const symbol=document.createElement('div');
+    symbol.className='direction-symbol';
+    symbol.textContent=DIRECTION_SYMBOL[data.direction];
+    cluster.appendChild(symbol);
+    return;
+  }
+  cluster.className+=' '+(data.count===3?'three':'');
+  for(let i=0;i<data.count;i++)cluster.appendChild(makeShapeElement(data.shape,data.color));
+}
+
+function renderOptions(rule){
+  const container=document.getElementById('answerOptions');
+  container.innerHTML='';
+  const options=shuffle(RULES[rule].options);
+  container.className='options'+(options.length===2?' two':options.length===4?' four':'');
+  options.forEach(option=>{
+    const button=document.createElement('button');
+    button.className='answer-btn';
+    if(option.color){
+      const dot=document.createElement('span');
+      dot.className='color-dot';
+      dot.style.background=option.color;
+      button.appendChild(dot);
+    }
+    const label=document.createElement('span');
+    label.textContent=option.label;
+    button.appendChild(label);
+    button.onclick=()=>answer(option.value);
+    container.appendChild(button);
+  });
+}
+
+function answer(value){
+  if(!state.running||state.paused||!state.accepting)return;
+  const rt=performance.now()-state.trialStartedAt;
+  state.accepting=false;
+  if(deadlineTimer){clearTimeout(deadlineTimer);deadlineTimer=null}
+  document.getElementById('answerOptions').querySelectorAll('button').forEach(button=>button.disabled=true);
+  if(state.noGo){
+    state.noGoTrials++;
+    state.noGoErrors++;
+    state.wrong++;
+    state.streak=0;
+    setMessage('错误：停止信号出现时不应点击','bad');
+    updateHud();
+    trialTimer=setTimeout(nextTrial,LEVELS[state.level].feedbackMs);
+    return;
+  }
+  if(value===state.currentAnswer){
+    state.correct++;
+    state.streak++;
+    state.bestStreak=Math.max(state.bestStreak,state.streak);
+    state.reactionTimes.push(rt);
+    if(state.currentSwitch)state.switchTimes.push(rt);
+    else state.repeatTimes.push(rt);
+    setMessage('正确 · '+Math.round(rt)+'ms',rt<900?'good':'warn');
+  }else{
+    state.wrong++;
+    state.streak=0;
+    setMessage('错误：答案不符合当前规则','bad');
+  }
+  updateHud();
+  trialTimer=setTimeout(nextTrial,LEVELS[state.level].feedbackMs);
+}
+
+function noGoSuccess(){
+  if(!state.running||state.paused||!state.accepting||!state.noGo)return;
+  state.accepting=false;
+  state.noGoTrials++;
+  state.noGoCorrect++;
+  state.correct++;
+  state.streak++;
+  state.bestStreak=Math.max(state.bestStreak,state.streak);
+  setMessage('成功抑制，没有点击','good');
+  updateHud();
+  trialTimer=setTimeout(nextTrial,LEVELS[state.level].feedbackMs);
+}
+
+function trialMissed(){
+  if(!state.running||state.paused||!state.accepting||state.noGo)return;
+  state.accepting=false;
+  state.missed++;
+  state.streak=0;
+  document.getElementById('answerOptions').querySelectorAll('button').forEach(button=>button.disabled=true);
+  setMessage('超过反应时间','warn');
+  updateHud();
+  trialTimer=setTimeout(nextTrial,LEVELS[state.level].feedbackMs);
+}
+
+function togglePause(){
+  if(!state.running)return;
+  if(state.paused){
+    state.paused=false;
+    state.startedAt=performance.now();
+    document.getElementById('pauseBtn').textContent='暂停';
+    setMessage('继续训练，准备进入下一题','');
+    trialTimer=setTimeout(nextTrial,400);
+  }else{
+    state.accumulatedMs=getElapsedMs();
+    state.paused=true;
+    state.accepting=false;
+    document.getElementById('pauseBtn').textContent='继续';
+    document.querySelectorAll('#answerOptions button').forEach(button=>button.disabled=true);
+    clearActiveTimers();
+    setMessage('训练已暂停','warn');
+  }
+}
+
+function clearActiveTimers(){
+  if(trialTimer){clearTimeout(trialTimer);trialTimer=null}
+  if(deadlineTimer){clearTimeout(deadlineTimer);deadlineTimer=null}
+}
+
+function clearSessionTimers(){
+  if(sessionTimer){clearInterval(sessionTimer);sessionTimer=null}
+  clearActiveTimers();
+}
+
+function finishSession(manual){
+  if(!state.running&&!manual)return;
+  if(!state.running)return;
+  state.accepting=false;
+  clearSessionTimers();
+  state.accumulatedMs=Math.min(state.sessionMs,getElapsedMs());
+  state.running=false;
+  state.paused=false;
+  document.getElementById('startBtn').disabled=false;
+  document.getElementById('pauseBtn').disabled=true;
+  document.getElementById('finishBtn').disabled=true;
+  document.getElementById('pauseBtn').textContent='暂停';
+  document.querySelectorAll('[data-level],.duration-btn').forEach(button=>button.disabled=false);
+  renderReport();
+}
+
+function renderReport(){
+  const accuracy=calcAccuracy();
+  const inhibition=calcInhibition();
+  const reaction=average(state.reactionTimes);
+  const switchAverage=average(state.switchTimes);
+  const repeatAverage=average(state.repeatTimes);
+  const switchCost=switchAverage&&repeatAverage?switchAverage-repeatAverage:0;
+  const score=calcLiveScore();
+  let level='需要继续练习';
+  if(score>=82)level='执行控制优秀';
+  else if(score>=66)level='执行控制良好';
+  else if(score>=50)level='基础稳定';
+  document.getElementById('rScore').textContent=score;
+  document.getElementById('rAccuracy').textContent=Math.round(accuracy)+'%';
+  document.getElementById('rInhibition').textContent=state.noGoTrials?Math.round(inhibition)+'%':'未出现';
+  document.getElementById('rReaction').textContent=Math.round(reaction||0)+'ms';
+  document.getElementById('rSwitchCost').textContent=(switchCost>0?'+':'')+Math.round(switchCost)+'ms';
+  document.getElementById('rTrials').textContent=state.trial;
+  document.getElementById('reportLevel').textContent=level;
+  const notes=[];
+  if(accuracy<70)notes.push('任务准确率偏低，先放慢速度，确认规则后再点击。');
+  else notes.push('规则辨认整体稳定。');
+  if(inhibition<75)notes.push('停止信号容易误触，需要加强“先判断再行动”。');
+  else notes.push('停止信号抑制表现良好。');
+  if(switchCost>280)notes.push('规则切换后的反应明显变慢，可继续训练任务切换。');
+  else if(state.switchTimes.length)notes.push('规则切换代价处于可控范围。');
+  document.getElementById('reportNote').textContent=notes.join(' ');
+  document.getElementById('report').classList.add('show');
+  document.getElementById('saveBtn').disabled=false;
+  updateHud(state.sessionMs);
+}
+
+function closeReport(){
+  document.getElementById('report').classList.remove('show');
+}
+
+async function saveRecord(){
+  document.getElementById('saveBtn').disabled=true;
+  const accuracy=Math.round(calcAccuracy());
+  const switchCost=Math.round(average(state.switchTimes)-average(state.repeatTimes));
+  const payload={
+    scene_type:'exec',
+    score:calcLiveScore(),
+    duration:Math.max(1,Math.round(state.accumulatedMs/1000)),
+    details:{
+      difficulty:LEVELS[state.level].name,
+      accuracy,
+      inhibition_accuracy:Math.round(calcInhibition()),
+      average_reaction_ms:Math.round(average(state.reactionTimes)),
+      switch_cost_ms:switchCost,
+      trials:state.trial,
+      no_go_errors:state.noGoErrors
+    }
+  };
+  try{
+    const response=await fetch('/api/save-training',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    const data=await response.json();
+    if(!data.success)throw new Error(data.message||data.error||'保存失败');
+    document.getElementById('saveBtn').textContent='已保存';
+    setMessage('训练记录已保存','good');
+  }catch(error){
+    document.getElementById('saveBtn').disabled=false;
+    setMessage('保存失败：'+error.message,'bad');
+  }
+}
+
+document.addEventListener('keydown',event=>{
+  if(!state.running||state.paused||!state.accepting)return;
+  const button=document.querySelectorAll('#answerOptions button')[Number(event.key)-1];
+  if(button&&!button.disabled)button.click();
+});
+
+updateHud(0);
+</script>
+</body>
+</html>

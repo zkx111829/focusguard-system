@@ -1,0 +1,171 @@
+<div class="card">
+    <!-- 测试音乐栏 - 放在最上面 -->
+    <div style="background: #ffcccc; padding: 20px; margin-bottom: 20px; border-radius: 10px;">
+        <h3 style="color: red;">🔊 音乐测试栏 - 如果你能看到这一行，说明文件已更新</h3>
+        <button id="testBtn" style="background: #2d6a4f; color: white; padding: 10px;">点我测试</button>
+    </div>
+
+    <div class="page-header">
+        <h2 class="page-title">◻️ 舒尔特方格</h2>
+        <p class="subtitle">按顺序点击数字 1 → 9</p>
+    </div>
+
+    <div class="info-bar">
+        <span>目标 <strong id="nextNum">1</strong></span>
+        <span>进度 <strong id="progressNum">0</strong>/9</span>
+        <span>用时 <strong id="timeNum">0.00</strong>秒</span>
+    </div>
+
+    <div id="gridArea"></div>
+
+    <div id="msgArea" class="msg">◌ 点击数字开始挑战</div>
+
+    <button id="shuffleBtn" class="btn-outline">↻ 洗牌</button>
+    <button id="saveBtn" class="btn-save">保存记录</button>
+</div>
+
+<style>
+    #gridArea {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        max-width: 300px;
+        margin: 24px auto;
+    }
+    .grid-cell {
+        background: #faf8f5;
+        aspect-ratio: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        font-weight: 450;
+        border-radius: 18px;
+        cursor: pointer;
+        border: 1px solid #ece6df;
+        color: #6a7a6a;
+    }
+    .grid-cell:hover { background: #f0ece6; }
+    .info-bar {
+        background: #faf8f5;
+        padding: 14px 20px;
+        border-radius: 60px;
+        display: flex;
+        justify-content: space-between;
+        margin: 20px 0;
+        font-size: 14px;
+        color: #8a9a8a;
+    }
+    .info-bar strong { color: #5a6e5a; font-size: 18px; font-weight: 500; margin-left: 6px; }
+    .btn-outline { background: transparent; border: 1px solid #e0d8d0; padding: 10px 20px; border-radius: 60px; font-size: 14px; cursor: pointer; width: 100%; color: #7a8a7a; margin-top: 8px; }
+    .btn-outline:hover { background: #f5f2ee; }
+    .btn-save { background: #ece6df; border: none; padding: 14px; border-radius: 60px; font-size: 14px; cursor: pointer; width: 100%; margin-top: 16px; color: #7a8a7a; }
+    .msg { text-align: center; padding: 12px; border-radius: 60px; margin: 20px 0; background: #faf8f5; color: #a0b0a0; font-size: 13px; }
+</style>
+
+<script>
+    document.getElementById('testBtn')?.addEventListener('click', function() {
+        alert('按钮点击成功！文件已更新！');
+    });
+
+    // ========== 舒尔特游戏逻辑 ==========
+    let numbers = [];
+    let current = 1;
+    let active = false;
+    let startTime = null;
+    let timer = null;
+
+    const grid = document.getElementById('gridArea');
+    const nextSpan = document.getElementById('nextNum');
+    const progressSpan = document.getElementById('progressNum');
+    const timeSpan = document.getElementById('timeNum');
+    const msgSpan = document.getElementById('msgArea');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const saveBtn = document.getElementById('saveBtn');
+
+    function shuffleArray() {
+        let arr = [1,2,3,4,5,6,7,8,9];
+        for (let i = arr.length-1; i>0; i--) {
+            const j = Math.floor(Math.random()*(i+1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function render() {
+        if (!grid) return;
+        grid.innerHTML = '';
+        for (let i = 0; i < numbers.length; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'grid-cell';
+            cell.textContent = numbers[i];
+            cell.onclick = (function(v) {
+                return function() { onClick(v); };
+            })(numbers[i]);
+            grid.appendChild(cell);
+        }
+    }
+
+    function updateDisplay() {
+        if (nextSpan) nextSpan.textContent = current;
+        if (progressSpan) progressSpan.textContent = current - 1;
+    }
+
+    function startTimer() {
+        if (timer) clearInterval(timer);
+        startTime = performance.now();
+        timer = setInterval(function() {
+            if (active && startTime && timeSpan) {
+                const elapsed = ((performance.now() - startTime) / 1000).toFixed(2);
+                timeSpan.textContent = elapsed;
+            }
+        }, 100);
+    }
+
+    function onClick(value) {
+        if (!active && current === 1) {
+            active = true;
+            startTimer();
+            if (msgSpan) msgSpan.innerHTML = '🎯 游戏开始！从 1 开始';
+        }
+        if (!active) return;
+
+        if (value === current) {
+            current++;
+            updateDisplay();
+            if (msgSpan) {
+                if (current === 10) {
+                    if (timer) clearInterval(timer);
+                    active = false;
+                    const finalTime = timeSpan ? timeSpan.textContent : '0';
+                    msgSpan.innerHTML = '🎉 完成！用时 ' + finalTime + ' 秒 🎉';
+                } else {
+                    msgSpan.innerHTML = '✓ 正确！下一个: ' + current;
+                }
+            }
+        } else {
+            if (msgSpan) msgSpan.innerHTML = '✗ 顺序错误，应该点 ' + current;
+        }
+    }
+
+    function reset() {
+        if (timer) clearInterval(timer);
+        numbers = shuffleArray();
+        current = 1;
+        active = false;
+        startTime = null;
+        render();
+        updateDisplay();
+        if (timeSpan) timeSpan.textContent = '0.00';
+        if (msgSpan) msgSpan.innerHTML = '↻ 已洗牌，点击数字开始';
+    }
+
+    if (shuffleBtn) shuffleBtn.onclick = reset;
+    if (saveBtn) saveBtn.onclick = () => alert('记录已保存');
+
+    numbers = shuffleArray();
+    render();
+    updateDisplay();
+    if (timeSpan) timeSpan.textContent = '0.00';
+    if (msgSpan) msgSpan.innerHTML = '◌ 点击数字开始挑战';
+</script>

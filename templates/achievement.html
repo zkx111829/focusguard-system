@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>成就勋章</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        .achievement-container {
+            padding: 24px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* 等级卡片 */
+        .level-card {
+            background: linear-gradient(135deg, #f5f0ea 0%, #ede8e0 100%);
+            border-radius: 28px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03), inset 0 1px 0 rgba(255,255,255,0.8);
+            border: 1px solid rgba(200,190,175,0.3);
+        }
+
+        .level-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .level-title {
+            font-size: 12px;
+            color: #8a7a6a;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .level-number {
+            font-size: 36px;
+            font-weight: 600;
+            color: #2d6a4f;
+            letter-spacing: 1px;
+        }
+
+        .level-number small {
+            font-size: 14px;
+            font-weight: normal;
+            color: #8a9a8a;
+        }
+
+        .progress-container {
+            margin: 16px 0 12px;
+        }
+
+        .progress-bar-bg {
+            background: #e0d8ce;
+            border-radius: 30px;
+            height: 8px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: #2d6a4f;
+            height: 100%;
+            border-radius: 30px;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .next-level-tip {
+            font-size: 12px;
+            color: #a09080;
+            margin-top: 12px;
+        }
+
+        /* 统计卡片行 */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-mini-card {
+            background: white;
+            border-radius: 20px;
+            padding: 16px;
+            text-align: center;
+            border: 1px solid #e8e0d4;
+        }
+
+        .stat-mini-value {
+            font-size: 28px;
+            font-weight: 600;
+            color: #2d6a4f;
+        }
+
+        .stat-mini-label {
+            font-size: 11px;
+            color: #8a9a8a;
+            margin-top: 6px;
+        }
+
+        /* 成就网格 */
+        .achievement-section-title {
+            font-size: 18px;
+            font-weight: 500;
+            color: #5a6e5a;
+            margin: 24px 0 16px;
+            padding-left: 12px;
+            border-left: 3px solid #c9aa8a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .achievement-count {
+            font-size: 12px;
+            color: #8a9a8a;
+            font-weight: normal;
+        }
+
+        .achievement-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .achievement-card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 16px 14px;
+            text-align: center;
+            transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            border: 1px solid #e8e0d4;
+            cursor: pointer;
+        }
+
+        .achievement-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            border-color: #d0c4b4;
+        }
+
+        .achievement-card.unlocked {
+            background: linear-gradient(135deg, #fffef8, #fefaf5);
+            border-color: #d4c4a8;
+        }
+
+        .achievement-card.locked {
+            opacity: 0.65;
+        }
+
+        .achievement-icon {
+            font-size: 36px;
+            margin-bottom: 8px;
+        }
+
+        .achievement-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #4a5a4a;
+            margin-bottom: 4px;
+        }
+
+        .achievement-desc {
+            font-size: 10px;
+            color: #9a9a8a;
+            margin-bottom: 10px;
+        }
+
+        .progress-mini {
+            background: #ede8e0;
+            border-radius: 20px;
+            height: 4px;
+            overflow: hidden;
+            margin: 10px 0 6px;
+        }
+
+        .progress-mini-fill {
+            background: #c9aa8a;
+            height: 100%;
+            border-radius: 20px;
+            width: 0%;
+        }
+
+        .achievement-stats {
+            font-size: 10px;
+            color: #b0a090;
+            margin-top: 6px;
+        }
+
+        .badge-unlocked {
+            display: inline-block;
+            background: #2d6a4f;
+            color: white;
+            padding: 3px 12px;
+            border-radius: 30px;
+            font-size: 10px;
+            font-weight: 500;
+            margin-top: 8px;
+        }
+
+        .badge-locked {
+            display: inline-block;
+            background: #e0d8ce;
+            color: #b0a090;
+            padding: 3px 12px;
+            border-radius: 30px;
+            font-size: 10px;
+            margin-top: 8px;
+        }
+
+        /* 连续记录卡片 */
+        .streak-card {
+            background: linear-gradient(135deg, #2d6a4f 0%, #245f48 100%);
+            border-radius: 28px;
+            padding: 24px;
+            text-align: center;
+            color: white;
+            margin-top: 8px;
+        }
+
+        .streak-label {
+            font-size: 13px;
+            opacity: 0.8;
+            letter-spacing: 1px;
+        }
+
+        .streak-days {
+            font-size: 52px;
+            font-weight: 600;
+            line-height: 1.2;
+            margin: 8px 0;
+        }
+
+        .best-streak {
+            font-size: 13px;
+            opacity: 0.7;
+            margin-top: 8px;
+        }
+
+        /* 连胜奖励提示 */
+        .streak-reward {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        /* 响应式 */
+        @media (max-width: 640px) {
+            .achievement-container { padding: 16px; }
+            .achievement-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            .level-number { font-size: 28px; }
+            .streak-days { font-size: 42px; }
+        }
+
+        /* 弹窗样式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .achievement-modal {
+            background: white;
+            border-radius: 32px;
+            max-width: 340px;
+            width: 85%;
+            padding: 28px 24px;
+            text-align: center;
+            animation: modalPop 0.3s ease;
+        }
+
+        @keyframes modalPop {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-icon {
+            font-size: 64px;
+            margin-bottom: 12px;
+        }
+
+        .modal-title {
+            font-size: 22px;
+            font-weight: 600;
+            color: #2d6a4f;
+            margin-bottom: 8px;
+        }
+
+        .modal-desc {
+            font-size: 14px;
+            color: #8a7a6a;
+            margin-bottom: 20px;
+        }
+
+        .modal-close {
+            background: #2d6a4f;
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+    </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/blue-white-theme.css') }}">
+</head>
+<body>
+<div class="achievement-container">
+    <!-- 等级卡片 -->
+    <div class="level-card">
+        <div class="level-header">
+            <span class="level-title">训练等级</span>
+            <span class="level-title">经验值</span>
+        </div>
+        <div class="level-number" id="levelNum">Lv.1 <small>· 0/100</small></div>
+        <div class="progress-container">
+            <div class="progress-bar-bg">
+                <div class="progress-fill" id="expBar" style="width:0%"></div>
+            </div>
+            <div class="next-level-tip" id="nextLevelTip">继续训练获得经验</div>
+        </div>
+    </div>
+
+    <!-- 快速统计 -->
+    <div class="stats-row">
+        <div class="stat-mini-card">
+            <div class="stat-mini-value" id="totalTrainings">0</div>
+            <div class="stat-mini-label">总训练次数</div>
+        </div>
+        <div class="stat-mini-card">
+            <div class="stat-mini-value" id="totalDays">0</div>
+            <div class="stat-mini-label">训练天数</div>
+        </div>
+        <div class="stat-mini-card">
+            <div class="stat-mini-value" id="totalScore">0</div>
+            <div class="stat-mini-label">最高得分</div>
+        </div>
+        <div class="stat-mini-card">
+            <div class="stat-mini-value" id="avgScore">0</div>
+            <div class="stat-mini-label">平均得分</div>
+        </div>
+    </div>
+
+    <!-- 成就徽章 -->
+    <div class="achievement-section-title">
+        <span>🏅 成就徽章</span>
+        <span class="achievement-count" id="unlockCount">已解锁 0/20</span>
+    </div>
+    <div class="achievement-grid" id="achievementGrid"></div>
+
+    <!-- 连续训练记录 -->
+    <div class="streak-card">
+        <div class="streak-label">🔥 当前连续训练</div>
+        <div class="streak-days">
+            <span id="streakDays">0</span>
+            <span class="streak-unit">天</span>
+        </div>
+        <div class="best-streak" id="bestStreak">历史最高 · 0天</div>
+        <div class="streak-reward" id="streakReward">再坚持3天可获得「坚持之星」勋章</div>
+    </div>
+</div>
+
+<script>
+(function() {
+    console.log('成就勋章页面加载');
+
+    let records = [];
+
+    async function loadAchievementData() {
+        try {
+            const response = await fetch('/api/statistics/dashboard', {cache: 'no-store'});
+            const data = await response.json();
+            if (!data.success) return;
+            const child = data.scope && data.scope.child;
+            if (child && child.name) document.title = `${child.name}的成就勋章 · FocusGuard`;
+            records = (data.records || []).map(record => ({
+                ...record,
+                game: record.scene_type === 'math' ? 'exec' : record.scene_type
+            }));
+        } catch (error) {
+            records = [];
+        }
+        initializeAchievements();
+    }
+
+    function initializeAchievements() {
+
+    // 基础统计
+    const totalSessions = records.length;
+    const uniqueDates = [...new Set(records.map(r => r.date))].sort();
+    const totalDays = uniqueDates.length;
+
+    // 计算连续天数
+    let currentStreak = 0;
+    if (uniqueDates.length > 0) {
+        let streak = 1;
+        for (let i = uniqueDates.length - 1; i > 0; i--) {
+            const prev = new Date(uniqueDates[i-1]);
+            const curr = new Date(uniqueDates[i]);
+            const diff = (curr - prev) / (1000 * 60 * 60 * 24);
+            if (diff === 1) streak++;
+            else break;
+        }
+        currentStreak = streak;
+    }
+
+    // 历史最高连续
+    let bestStreak = 0;
+    let tempStreak = 1;
+    for (let i = 1; i < uniqueDates.length; i++) {
+        const prev = new Date(uniqueDates[i-1]);
+        const curr = new Date(uniqueDates[i]);
+        const diff = (curr - prev) / (1000 * 60 * 60 * 24);
+        if (diff === 1) tempStreak++;
+        else {
+            bestStreak = Math.max(bestStreak, tempStreak);
+            tempStreak = 1;
+        }
+    }
+    bestStreak = Math.max(bestStreak, tempStreak, currentStreak);
+
+    // 游戏统计
+    let gameCount = { schulte: 0, anti: 0, exec: 0 };
+    let totalScoreSum = 0, bestScore = 0;
+    let perfectCount = 0; // 满分次数
+    let scoreByGame = { schulte: [], anti: [], exec: [] };
+
+    records.forEach(r => {
+        if (Object.prototype.hasOwnProperty.call(gameCount, r.game)) {
+            gameCount[r.game]++;
+            scoreByGame[r.game].push(r.score);
+        }
+        totalScoreSum += r.score;
+        if (r.score > bestScore) bestScore = r.score;
+        if (r.score === 100) perfectCount++;
+    });
+    const avgScore = records.length ? Math.round(totalScoreSum / records.length) : 0;
+
+    // 各游戏平均分
+    const gameAvg = {
+        schulte: scoreByGame.schulte.length ? Math.round(scoreByGame.schulte.reduce((a,b)=>a+b,0)/scoreByGame.schulte.length) : 0,
+        anti: scoreByGame.anti.length ? Math.round(scoreByGame.anti.reduce((a,b)=>a+b,0)/scoreByGame.anti.length) : 0,
+        exec: scoreByGame.exec.length ? Math.round(scoreByGame.exec.reduce((a,b)=>a+b,0)/scoreByGame.exec.length) : 0
+    };
+
+    // 等级和经验
+    let exp = totalSessions * 5 + Math.floor(avgScore / 2) + currentStreak * 2;
+    let level = Math.floor(exp / 100) + 1;
+    let currentExp = exp % 100;
+    let nextExp = 100 - currentExp;
+
+    // 成就列表（扩展版）
+    const achievements = [
+        { id: 'first', name: '初次尝试', desc: '完成第1次训练', icon: '🌱', condition: totalSessions >= 1, current: totalSessions, target: 1, category: 'basic' },
+        { id: 'ten', name: '训练新秀', desc: '完成10次训练', icon: '🌿', condition: totalSessions >= 10, current: totalSessions, target: 10, category: 'basic' },
+        { id: 'fifty', name: '训练大师', desc: '完成50次训练', icon: '🌳', condition: totalSessions >= 50, current: totalSessions, target: 50, category: 'basic' },
+        { id: 'hundred', name: '传奇训练师', desc: '完成100次训练', icon: '🏆', condition: totalSessions >= 100, current: totalSessions, target: 100, category: 'basic' },
+        { id: 'twohundred', name: '终极王者', desc: '完成200次训练', icon: '👑', condition: totalSessions >= 200, current: totalSessions, target: 200, category: 'basic' },
+        { id: 'score90', name: '高分学霸', desc: '获得90分以上', icon: '📖', condition: bestScore >= 90, current: bestScore, target: 90, category: 'score' },
+        { id: 'score100', name: '满分达人', desc: '获得100分', icon: '✨', condition: bestScore >= 100, current: bestScore, target: 100, category: 'score' },
+        { id: 'perfect5', name: '完美主义者', desc: '获得5次满分', icon: '💎', condition: perfectCount >= 5, current: perfectCount, target: 5, category: 'score' },
+        { id: 'perfect10', name: '满分传奇', desc: '获得10次满分', icon: '🌟', condition: perfectCount >= 10, current: perfectCount, target: 10, category: 'score' },
+        { id: 'streak7', name: '坚持一周', desc: '连续训练7天', icon: '📆', condition: bestStreak >= 7, current: bestStreak, target: 7, category: 'streak' },
+        { id: 'streak14', name: '双周之星', desc: '连续训练14天', icon: '⭐', condition: bestStreak >= 14, current: bestStreak, target: 14, category: 'streak' },
+        { id: 'streak30', name: '月冠军', desc: '连续训练30天', icon: '🌙', condition: bestStreak >= 30, current: bestStreak, target: 30, category: 'streak' },
+        { id: 'streak100', name: '百日筑基', desc: '连续训练100天', icon: '🏔️', condition: bestStreak >= 100, current: bestStreak, target: 100, category: 'streak' },
+        { id: 'schulteMaster', name: '舒尔特专家', desc: '完成20次', icon: '🎯', condition: gameCount.schulte >= 20, current: gameCount.schulte, target: 20, category: 'game' },
+        { id: 'schulteElite', name: '舒尔特精英', desc: '完成50次', icon: '🏹', condition: gameCount.schulte >= 50, current: gameCount.schulte, target: 50, category: 'game' },
+        { id: 'antiMaster', name: '抗干扰专家', desc: '完成20次', icon: '🎧', condition: gameCount.anti >= 20, current: gameCount.anti, target: 20, category: 'game' },
+        { id: 'antiElite', name: '抗干扰精英', desc: '完成50次', icon: '🔇', condition: gameCount.anti >= 50, current: gameCount.anti, target: 50, category: 'game' },
+        { id: 'execMaster', name: '执行专家', desc: '完成20次', icon: '⚡', condition: gameCount.exec >= 20, current: gameCount.exec, target: 20, category: 'game' },
+        { id: 'execElite', name: '执行精英', desc: '完成50次', icon: '🚀', condition: gameCount.exec >= 50, current: gameCount.exec, target: 50, category: 'game' },
+        { id: 'allRound', name: '全能选手', desc: '三种游戏各10次', icon: '🌟', condition: gameCount.schulte >= 10 && gameCount.anti >= 10 && gameCount.exec >= 10, current: Math.min(gameCount.schulte, gameCount.anti, gameCount.exec), target: 10, category: 'game' },
+        { id: 'allRoundElite', name: '全能王者', desc: '三种游戏各30次', icon: '🏅', condition: gameCount.schulte >= 30 && gameCount.anti >= 30 && gameCount.exec >= 30, current: Math.min(gameCount.schulte, gameCount.anti, gameCount.exec), target: 30, category: 'game' },
+        { id: 'avg80', name: '稳定发挥', desc: '平均分80分以上', icon: '📊', condition: avgScore >= 80, current: avgScore, target: 80, category: 'score' },
+        { id: 'avg90', name: '大师水准', desc: '平均分90分以上', icon: '🎓', condition: avgScore >= 90, current: avgScore, target: 90, category: 'score' },
+        { id: 'earlyBird', name: '晨间训练者', desc: '早晨8点前训练10次', icon: '🌅', condition: false, current: 0, target: 10, category: 'special' },
+        { id: 'nightOwl', name: '夜猫子', desc: '晚上10点后训练10次', icon: '🦉', condition: false, current: 0, target: 10, category: 'special' }
+    ];
+
+    // 计算已解锁数量
+    const unlockedCount = achievements.filter(a => a.condition).length;
+
+    // 弹窗显示成就
+    function showAchievementPopup(achievement) {
+        const modal = document.createElement('div');
+        modal.className = 'modal-overlay';
+        modal.innerHTML = `
+            <div class="achievement-modal">
+                <div class="modal-icon">${achievement.icon}</div>
+                <div class="modal-title">🏆 成就解锁</div>
+                <div class="modal-desc">${achievement.name}<br><span style="font-size:12px">${achievement.desc}</span></div>
+                <button class="modal-close">太棒了</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        modal.querySelector('.modal-close').onclick = () => modal.remove();
+
+        // 播放庆祝效果（可选）
+        console.log(`🎉 解锁成就: ${achievement.name}`);
+    }
+
+    // 检查新成就（对比上次记录）
+    function checkNewAchievements(prevUnlocked, currentAchievements) {
+        const newOnes = currentAchievements.filter(a => a.condition && !prevUnlocked.includes(a.id));
+        if (newOnes.length > 0) {
+            setTimeout(() => {
+                showAchievementPopup(newOnes[0]);
+            }, 500);
+        }
+    }
+
+    // 获取上次已解锁成就
+    let prevUnlocked = JSON.parse(localStorage.getItem('unlocked_achievements') || '[]');
+    const currentUnlockedIds = achievements.filter(a => a.condition).map(a => a.id);
+    checkNewAchievements(prevUnlocked, achievements);
+    localStorage.setItem('unlocked_achievements', JSON.stringify(currentUnlockedIds));
+
+    // 渲染成就
+    function renderAchievements() {
+        const container = document.getElementById('achievementGrid');
+        let html = '';
+
+        // 按类别分组显示
+        const categories = [
+            { name: '基础训练', icon: '🎯', items: achievements.filter(a => a.category === 'basic') },
+            { name: '得分成就', icon: '📚', items: achievements.filter(a => a.category === 'score') },
+            { name: '连续挑战', icon: '🔥', items: achievements.filter(a => a.category === 'streak') },
+            { name: '游戏专精', icon: '🎮', items: achievements.filter(a => a.category === 'game') }
+        ];
+
+        for (let cat of categories) {
+            html += `<div style="grid-column: 1/-1; margin-top: 8px; margin-bottom: 4px;"><span style="font-size: 13px; color: #8a7a6a;">${cat.icon} ${cat.name}</span></div>`;
+
+            for (let ach of cat.items) {
+                const percent = Math.min(100, (ach.current / ach.target) * 100);
+                const isUnlocked = ach.condition;
+
+                html += `
+                    <div class="achievement-card ${isUnlocked ? 'unlocked' : 'locked'}">
+                        <div class="achievement-icon">${ach.icon}</div>
+                        <div class="achievement-name">${ach.name}</div>
+                        <div class="achievement-desc">${ach.desc}</div>
+                        <div class="progress-mini">
+                            <div class="progress-mini-fill" style="width: ${percent}%"></div>
+                        </div>
+                        <div class="achievement-stats">${ach.current} / ${ach.target}</div>
+                        ${isUnlocked ? '<div class="badge-unlocked">✓ 已解锁</div>' : '<div class="badge-locked">🔒 未解锁</div>'}
+                    </div>
+                `;
+            }
+        }
+
+        container.innerHTML = html;
+
+        // 更新等级显示
+        document.getElementById('levelNum').innerHTML = `Lv.${level} <small>· ${currentExp}/100</small>`;
+        document.getElementById('expBar').style.width = `${currentExp}%`;
+
+        let tipText = '';
+        if (nextExp <= 0) tipText = '🎉 恭喜升级！继续训练可获得更多经验 ✨';
+        else if (nextExp <= 5) tipText = `✨ 再获得 ${nextExp} 经验即将升级 ✨`;
+        else tipText = `再获得 ${nextExp} 经验升到 Lv.${level+1}`;
+        document.getElementById('nextLevelTip').innerHTML = tipText;
+
+        // 更新统计
+        document.getElementById('totalTrainings').innerHTML = totalSessions;
+        document.getElementById('totalDays').innerHTML = totalDays;
+        document.getElementById('totalScore').innerHTML = bestScore;
+        document.getElementById('avgScore').innerHTML = avgScore;
+        document.getElementById('unlockCount').innerHTML = `已解锁 ${unlockedCount}/${achievements.filter(a => a.category !== 'special').length}`;
+
+        document.getElementById('streakDays').innerHTML = currentStreak;
+        document.getElementById('bestStreak').innerHTML = `历史最高 · ${bestStreak}天`;
+
+        // 连胜奖励提示
+        let rewardText = '';
+        if (currentStreak >= 30) rewardText = '🏆 你已经坚持一个月了！太厉害了！';
+        else if (currentStreak >= 14) rewardText = `再坚持 ${30 - currentStreak} 天可获得「月冠军」勋章 ✨`;
+        else if (currentStreak >= 7) rewardText = `再坚持 ${14 - currentStreak} 天可获得「双周之星」勋章 ⭐`;
+        else rewardText = `再坚持 ${7 - currentStreak} 天可获得「坚持一周」勋章 🌟`;
+        document.getElementById('streakReward').innerHTML = rewardText;
+    }
+
+    renderAchievements();
+    }
+
+    loadAchievementData();
+})();
+</script>
+</body>
+</html>

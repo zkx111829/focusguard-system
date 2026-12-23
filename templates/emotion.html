@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>专注度检测 · FocusGuard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#243f56;--blue:#3d7a9a;--cyan:#5aa8c4;--surface:#fff;--soft:#f7fafd;--line:rgba(61,122,154,.11);--muted:rgba(45,90,122,.56);--shadow:0 13px 36px rgba(52,100,129,.07)}
+body{min-height:100vh;padding:22px;padding-bottom:145px;background:radial-gradient(circle at 90% 0%,rgba(90,168,196,.14),transparent 30%),linear-gradient(180deg,#f7fafd,#f1f7fb)!important;color:var(--navy);font-family:-apple-system,'Segoe UI','PingFang SC',sans-serif!important}
+.focus-shell{max-width:1160px;margin:0 auto}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:14px;flex-wrap:wrap}
+.eyebrow{font-size:9px;font-weight:700;letter-spacing:2px;color:var(--cyan);margin-bottom:6px}
+.page-title{font-size:27px;font-weight:760;color:var(--navy)}
+.page-subtitle{font-size:12px;line-height:1.65;color:var(--muted);margin-top:6px;max-width:690px}
+.privacy-note{font-size:9px;line-height:1.6;color:var(--muted);background:rgba(255,255,255,.8);border:1px solid var(--line);border-radius:12px;padding:9px 12px;max-width:260px}
+.main-grid{display:grid;grid-template-columns:minmax(0,1.28fr) 330px;gap:12px;margin-bottom:12px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:14px}
+.camera-panel{padding:12px}
+.camera-stage{position:relative;width:100%;background:#111;border-radius:14px;overflow:hidden;min-height:340px;display:flex;align-items:center;justify-content:center}
+video{width:100%;display:block;transform:scaleX(-1);object-fit:contain;background:#111;max-height:520px}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;background:transparent}
+.camera-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:rgba(255,255,255,.65);font-size:11px;background:linear-gradient(145deg,#1d3545,#2b5167);z-index:3}
+.camera-placeholder svg{width:38px;height:38px}
+.camera-controls{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:11px;flex-wrap:wrap}
+.soft-btn{border:1px solid #d6e4ec;background:#fff;color:var(--blue);border-radius:9px;padding:8px 12px;font:inherit;font-size:9px;font-weight:650;cursor:pointer}
+.soft-btn:hover{background:#eef7fb}
+.soft-btn.primary{background:linear-gradient(135deg,var(--cyan),var(--blue));border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(61,122,154,.17)}
+.soft-btn.danger{color:#a55454;border-color:#ead4d4}
+.side-column{display:flex;flex-direction:column;gap:10px}
+.side-card{padding:13px}
+.side-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+.side-title{font-size:11px;font-weight:730;color:var(--navy)}
+.side-tag{font-size:8px;color:var(--blue);background:#eef7fb;border-radius:999px;padding:3px 7px}
+.focus-state{padding:15px;text-align:center;border-radius:14px;background:linear-gradient(125deg,#eaf5fa,#f8fcfd)}
+.focus-state-value{font-size:40px;font-weight:760;color:var(--blue);line-height:1}
+.focus-state-value small{font-size:13px;color:var(--muted)}
+.focus-state-label{font-size:12px;font-weight:700;margin-top:6px;color:var(--navy)}
+.focus-state-reason{font-size:8px;line-height:1.55;color:var(--muted);margin-top:4px;min-height:25px}
+.quality-row{display:flex;align-items:center;justify-content:space-between;font-size:8px;color:var(--muted);margin-top:9px}
+.quality-track{height:5px;background:#e9f2f6;border-radius:999px;overflow:hidden;margin-top:4px}
+.quality-fill{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--blue));border-radius:999px;transition:.2s}
+.metric-list{display:flex;flex-direction:column;gap:7px}
+.metric-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--soft);border-radius:8px;padding:7px 8px}
+.metric-name{font-size:8px;color:var(--muted)}
+.metric-value{font-size:10px;font-weight:700;color:var(--blue)}
+.stats-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.stat-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:10px;text-align:center;box-shadow:0 6px 17px rgba(61,122,154,.045)}
+.stat-value{font-size:20px;font-weight:750;color:var(--blue)}
+.stat-label{font-size:8px;color:var(--muted);margin-top:2px}
+.assessment-panel{padding:13px}
+.assessment-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px}
+.assessment-title{font-size:12px;font-weight:730;color:var(--navy)}
+.session-time{font-size:11px;font-weight:750;color:var(--blue);font-variant-numeric:tabular-nums}
+.timeline{height:7px;background:#e8f1f5;border-radius:999px;overflow:hidden}
+.timeline-fill{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--blue));border-radius:999px}
+.advice{font-size:9px;line-height:1.65;color:var(--muted);background:var(--soft);border-radius:9px;padding:9px;margin-top:9px}
+.report{margin-top:12px;display:none}
+.report.show{display:block}
+.report-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+.report-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.report-head h3{font-size:17px;color:var(--navy)}
+.report-head p{font-size:9px;line-height:1.6;color:var(--muted);margin-top:3px}
+.report-overall{font-size:28px;font-weight:760;color:var(--blue)}
+.report-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:11px}
+.report-stat{background:var(--soft);border-radius:9px;padding:9px;text-align:center}
+.report-stat strong{display:block;font-size:16px;color:var(--blue)}
+.report-stat span{font-size:8px;color:var(--muted)}
+.distribution{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.dist-item{background:var(--soft);border-radius:8px;padding:7px;text-align:center;font-size:8px;color:var(--muted)}
+.dist-item strong{display:block;font-size:12px;color:var(--blue);margin-bottom:2px}
+.report-tip{font-size:9px;line-height:1.65;color:var(--muted);background:#eef7fb;border-radius:9px;padding:9px;margin-top:9px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(10px);background:rgba(35,59,77,.95);color:#fff;border-radius:9px;padding:8px 12px;font-size:9px;z-index:20;opacity:0;pointer-events:none;transition:.2s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr}.side-column{display:grid;grid-template-columns:1fr 1fr}.stats-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){body{padding:13px;padding-bottom:150px}.page-title{font-size:23px}.camera-stage{min-height:260px}.side-column{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(2,1fr)}.report-grid{grid-template-columns:repeat(2,1fr)}.distribution{grid-template-columns:repeat(3,1fr)}}
+</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/blue-white-theme.css') }}">
+</head>
+<body>
+<div class="focus-shell">
+  <header class="page-head">
+    <div><div class="eyebrow">REAL-TIME FOCUS CHECK</div><h1 class="page-title">专注度检测</h1><p class="page-subtitle">融合面部关键点、虹膜、表情特征、头部姿态与多帧稳定性，并通过个人基线校准输出更可靠的连续专注评估。</p></div>
+    <div class="privacy-note">检测只在本次会话中使用摄像头画面；面部数据不会保存。结果用于训练反馈，不构成医学诊断。</div>
+  </header>
+
+  <div class="main-grid">
+    <section class="panel camera-panel">
+      <div class="camera-stage">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas"></canvas>
+        <div class="camera-placeholder" id="cameraPlaceholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>点击开始检测并允许摄像头权限</span>
+        </div>
+      </div>
+      <div class="camera-controls">
+        <button class="soft-btn primary" id="startBtn">开始检测</button>
+        <button class="soft-btn danger" id="finishBtn" style="display:none">结束并生成报告</button>
+        <button class="soft-btn" id="resetBtn">重置</button>
+      </div>
+      <div class="assessment-panel" style="border:0;box-shadow:none;padding:10px 0 0">
+        <div class="assessment-head"><span class="assessment-title" id="assessmentTitle">等待开始</span><span class="session-time" id="sessionTime">00:00</span></div>
+        <div class="timeline"><div class="timeline-fill" id="timelineFill"></div></div>
+        <div class="advice" id="advice">开始后请自然平视屏幕，保持面部完整入镜约2秒完成个人基线校准。</div>
+      </div>
+    </section>
+
+    <aside class="side-column">
+      <section class="panel side-card">
+        <div class="side-head"><span class="side-title">当前状态</span><span class="side-tag" id="statusTag">待检测</span></div>
+        <div class="focus-state">
+          <div class="focus-state-value" id="focusValue">--<small>%</small></div>
+          <div class="focus-state-label" id="stateLabel">尚未开始</div>
+          <div class="focus-state-reason" id="stateReason">开始后会自动判断专注、分心、疲劳或离开画面。</div>
+        </div>
+        <div class="quality-row"><span>画面质量</span><strong id="qualityValue">--</strong></div>
+        <div class="quality-track"><div class="quality-fill" id="qualityFill"></div></div>
+      </section>
+
+      <section class="panel side-card">
+        <div class="side-head"><span class="side-title">实时指标</span><span class="side-tag">多信号融合</span></div>
+        <div class="metric-list">
+          <div class="metric-row"><span class="metric-name">眼睛开度</span><span class="metric-value" id="eyeOpenness">--</span></div>
+          <div class="metric-row"><span class="metric-name">视线方向</span><span class="metric-value" id="gazeLabel">--</span></div>
+          <div class="metric-row"><span class="metric-name">头部姿态</span><span class="metric-value" id="poseLabel">--</span></div>
+          <div class="metric-row"><span class="metric-name">检测置信度</span><span class="metric-value" id="confidenceValue">--</span></div>
+          <div class="metric-row"><span class="metric-name">状态稳定度</span><span class="metric-value" id="stabilityValue">--</span></div>
+          <div class="metric-row"><span class="metric-name">眨眼次数</span><span class="metric-value" id="blinkCount">0</span></div>
+          <div class="metric-row"><span class="metric-name">面部入镜</span><span class="metric-value" id="faceStatus">--</span></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="stats-grid">
+    <div class="stat-card"><div class="stat-value" id="avgFocus">--</div><div class="stat-label">有效时段均值</div></div>
+    <div class="stat-card"><div class="stat-value" id="focusedSeconds">0s</div><div class="stat-label">专注时长</div></div>
+    <div class="stat-card"><div class="stat-value" id="distractedSeconds">0s</div><div class="stat-label">分心时长</div></div>
+    <div class="stat-card"><div class="stat-value" id="fatiguedSeconds">0s</div><div class="stat-label">疲劳时长</div></div>
+    <div class="stat-card"><div class="stat-value" id="faceCoverage">--</div><div class="stat-label">有效画面覆盖</div></div>
+  </section>
+
+  <section class="report" id="report">
+    <div class="report-card">
+      <div class="report-head">
+        <div><h3>本次专注检测报告</h3><p>根据有效校准后的连续状态数据生成</p></div>
+        <div class="report-overall" id="reportOverall">--</div>
+      </div>
+      <div class="report-grid">
+        <div class="report-stat"><strong id="reportAvg">--</strong><span>有效专注均值</span></div>
+        <div class="report-stat"><strong id="reportCoverage">--</strong><span>有效画面覆盖</span></div>
+        <div class="report-stat"><strong id="reportStability">--</strong><span>稳定性</span></div>
+        <div class="report-stat"><strong id="reportDuration">--</strong><span>有效分析时长</span></div>
+      </div>
+      <div class="distribution" id="reportDistribution"></div>
+      <div class="report-tip" id="reportTip"></div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const video=document.getElementById('video');
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d');
+const captureCanvas=document.createElement('canvas');
+const captureCtx=captureCanvas.getContext('2d');
+const state={running:false,trackingId:null,stream:null,loopTimer:null,sessionTimer:null,startedAt:0,generation:0,busy:false,lastResult:null,cameraMode:'browser'};
+
+function showToast(text){const toast=document.getElementById('toast');toast.textContent=text;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1800);}
+function formatDuration(seconds){return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(Math.floor(seconds%60)).padStart(2,'0');}
+function stateLevel(level){return level==='focused'?'good':level==='neutral'?'warn':'bad';}
+function setState(text,level){
+  const label=document.getElementById('stateLabel');
+  label.textContent=text;
+  label.style.color=level==='good'?'#3e805d':level==='bad'?'#a55757':'#9b722d';
+  document.getElementById('statusTag').textContent=text;
+}
+function setMetric(id,value,suffix='%'){
+  const el=document.getElementById(id);
+  el.textContent=value===null||value===undefined?'--':Math.round(Number(value))+suffix;
+}
+function updateSessionTime(){
+  if(!state.startedAt)return;
+  const seconds=(performance.now()-state.startedAt)/1000;
+  document.getElementById('sessionTime').textContent=formatDuration(seconds);
+  document.getElementById('timelineFill').style.width=Math.min(100,seconds/60*100)+'%';
+}
+
+function render(data){
+  state.lastResult=data;
+  const focus=Number(data.focus_score||0);
+  document.getElementById('focusValue').innerHTML=(data.face_detected?focus:'--')+'<small>%</small>';
+  const level=stateLevel(data.attention_state);
+  setState(data.state_label||'检测中',level);
+  document.getElementById('stateReason').textContent=data.state_reason||'正在分析当前状态';
+  setMetric('eyeOpenness',data.eye_openness);
+  document.getElementById('gazeLabel').textContent=data.gaze_label||'--';
+  document.getElementById('poseLabel').textContent=data.pose_label||'--';
+  document.getElementById('confidenceValue').textContent=data.confidence===undefined?'--':Math.round(Number(data.confidence))+'%';
+  document.getElementById('stabilityValue').textContent=typeof data.stability==='number'?Math.round(data.stability)+'%':(data.stability||'--');
+  document.getElementById('blinkCount').textContent=data.blink_count??0;
+  document.getElementById('faceStatus').textContent=data.face_detected?'已检测':'未检测';
+  document.getElementById('qualityValue').textContent=(data.signal_quality||0)+'%';
+  document.getElementById('qualityFill').style.width=Math.max(0,Math.min(100,data.signal_quality||0))+'%';
+  setMetric('avgFocus',data.avg_focus||null);
+  document.getElementById('faceCoverage').textContent=data.face_detected?'实时':'--';
+  if(data.attention_state==='calibrating'){
+    document.getElementById('assessmentTitle').textContent='个人基线校准';
+    document.getElementById('advice').textContent='请自然平视屏幕，保持完整露脸。校准完成后开始分析专注、分心和疲劳状态。';
+  }else if(!data.face_detected||data.attention_state==='absent'){
+    document.getElementById('assessmentTitle').textContent='面部未有效入镜';
+    document.getElementById('advice').textContent='请调整摄像头位置、光线和距离，保持面部完整出现在画面中。';
+  }else if(data.attention_state==='focused'){
+    document.getElementById('assessmentTitle').textContent='专注检测中';
+    document.getElementById('advice').textContent='当前视线和头部姿态较稳定。继续保持自然呼吸，不需要刻意盯住一点。';
+  }else if(data.attention_state==='fatigued'){
+    document.getElementById('assessmentTitle').textContent='检测到疲劳状态';
+    document.getElementById('advice').textContent='出现持续闭眼或眼睑下垂，建议暂停并休息、远眺和补充水分。';
+  }else if(data.attention_state==='distracted'){
+    document.getElementById('assessmentTitle').textContent='检测到分心状态';
+    document.getElementById('advice').textContent='视线或头部持续偏离屏幕。先确认任务目标，再把注意力拉回当前内容。';
+  }else{
+    document.getElementById('assessmentTitle').textContent='状态分析中';
+    document.getElementById('advice').textContent='当前状态处于过渡区间，系统会继续观察是否形成持续专注或分心。';
+  }
+}
+
+function roundedRectPath(context,x,y,w,h,r){
+  const radius=Math.min(r,w/2,h/2);
+  context.beginPath();
+  context.moveTo(x+radius,y);
+  context.lineTo(x+w-radius,y);
+  context.quadraticCurveTo(x+w,y,x+w,y+radius);
+  context.lineTo(x+w,y+h-radius);
+  context.quadraticCurveTo(x+w,y+h,x+w-radius,y+h);
+  context.lineTo(x+radius,y+h);
+  context.quadraticCurveTo(x,y+h,x,y+h-radius);
+  context.lineTo(x,y+radius);
+  context.quadraticCurveTo(x,y,x+radius,y);
+  context.closePath();
+}
+
+function drawOverlay(data){
+  const sourceWidth=state.cameraMode==='server'?captureCanvas.width:video.videoWidth;
+  const sourceHeight=state.cameraMode==='server'?captureCanvas.height:video.videoHeight;
+  if(sourceWidth===0||sourceHeight===0)return;
+  if(canvas.width!==sourceWidth||canvas.height!==sourceHeight){
+    canvas.width=sourceWidth;canvas.height=sourceHeight;
+  }
+  if(state.cameraMode==='browser')ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(data?.face_detected&&data.face_rect){
+    const rect=data.face_rect;
+    const displayRect={x:canvas.width-rect.x-rect.w,y:rect.y,w:rect.w,h:rect.h};
+    const {x,y,w,h}=displayRect;
+    const corner=Math.min(w,h)*0.16;
+    const lineWidth=Math.max(1.5,canvas.width/420);
+    const accent='rgba(190,235,248,.94)';
+
+    ctx.save();
+    ctx.lineCap='round';
+    ctx.lineJoin='round';
+    ctx.strokeStyle='rgba(190,235,248,.18)';
+    ctx.lineWidth=Math.max(1,lineWidth*0.7);
+    ctx.strokeRect(x,y,w,h);
+
+    ctx.strokeStyle=accent;
+    ctx.lineWidth=lineWidth;
+    ctx.shadowColor='rgba(132,203,225,.34)';
+    ctx.shadowBlur=Math.max(3,canvas.width/150);
+    ctx.beginPath();
+    ctx.moveTo(x,y+corner);ctx.lineTo(x,y);ctx.lineTo(x+corner,y);
+    ctx.moveTo(x+w-corner,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w,y+corner);
+    ctx.moveTo(x+w,y+h-corner);ctx.lineTo(x+w,y+h);ctx.lineTo(x+w-corner,y+h);
+    ctx.moveTo(x+corner,y+h);ctx.lineTo(x,y+h);ctx.lineTo(x,y+h-corner);
+    ctx.stroke();
+    ctx.restore();
+
+    const fontSize=Math.max(13,canvas.width/44);
+    const mainLabel=`${data.state_label||'分析中'}  ${data.focus_score||0}%`;
+    const metaLabel=data.confidence===undefined?'':`置信度 ${Math.round(Number(data.confidence))}%`;
+    const paddingX=11;
+    const gap=9;
+    ctx.font=`600 ${fontSize}px "Segoe UI","PingFang SC",sans-serif`;
+    const mainWidth=ctx.measureText(mainLabel).width;
+    ctx.font=`500 ${Math.max(11,fontSize-2)}px "Segoe UI","PingFang SC",sans-serif`;
+    const metaWidth=metaLabel?ctx.measureText(metaLabel).width:0;
+    const dotWidth=7;
+    const labelW=paddingX*2+dotWidth+8+mainWidth+(metaLabel?gap+metaWidth:0);
+    const labelH=fontSize+18;
+    const labelX=Math.max(6,Math.min(x,canvas.width-labelW-6));
+    let labelY=y-labelH-9;
+    if(labelY<6)labelY=Math.min(canvas.height-labelH-6,y+h+9);
+
+    const bg=ctx.createLinearGradient(labelX,labelY,labelX+labelW,labelY);
+    bg.addColorStop(0,'rgba(12,30,43,.94)');
+    bg.addColorStop(1,'rgba(36,69,87,.88)');
+    roundedRectPath(ctx,labelX,labelY,labelW,labelH,8);
+    ctx.fillStyle=bg;
+    ctx.fill();
+    ctx.strokeStyle='rgba(190,235,248,.38)';
+    ctx.lineWidth=1;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(labelX+paddingX+dotWidth/2,labelY+labelH/2,dotWidth/2,0,Math.PI*2);
+    ctx.fillStyle=accent;
+    ctx.fill();
+    const textY=labelY+labelH/2+fontSize*0.35;
+    ctx.font=`600 ${fontSize}px "Segoe UI","PingFang SC",sans-serif`;
+    ctx.fillStyle='rgba(255,255,255,.96)';
+    ctx.fillText(mainLabel,labelX+paddingX+dotWidth+8,textY);
+    if(metaLabel){
+      ctx.font=`500 ${Math.max(11,fontSize-2)}px "Segoe UI","PingFang SC",sans-serif`;
+      ctx.fillStyle='rgba(214,241,249,.68)';
+      ctx.fillText(metaLabel,labelX+paddingX+dotWidth+8+mainWidth+gap,textY);
+    }
+  }
+}
+
+function loadImage(src){
+  return new Promise((resolve,reject)=>{
+    const image=new Image();
+    image.onload=()=>resolve(image);
+    image.onerror=reject;
+    image.src=src;
+  });
+}
+
+async function capture(generation){
+  if(!state.running||generation!==state.generation||!state.trackingId||state.busy)return;
+  state.busy=true;
+  try{
+    let image=null;
+    if(state.cameraMode==='server'){
+      const frameResponse=await fetch('/api/camera/frame',{cache:'no-store'});
+      const frame=await frameResponse.json();
+      if(!frame.success)throw new Error(frame.message||'摄像头当前没有返回画面');
+      if(captureCanvas.width!==frame.width||captureCanvas.height!==frame.height){
+        captureCanvas.width=frame.width;captureCanvas.height=frame.height;
+      }
+      const frameImage=await loadImage(frame.image);
+      captureCtx.drawImage(frameImage,0,0,captureCanvas.width,captureCanvas.height);
+      if(canvas.width!==frame.width||canvas.height!==frame.height){
+        canvas.width=frame.width;canvas.height=frame.height;
+      }
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.save();
+      ctx.translate(canvas.width,0);
+      ctx.scale(-1,1);
+      ctx.drawImage(frameImage,0,0,canvas.width,canvas.height);
+      ctx.restore();
+      image=frame.image;
+    }else{
+      if(video.videoWidth===0)throw new Error('摄像头画面尚未就绪');
+      if(captureCanvas.width!==video.videoWidth||captureCanvas.height!==video.videoHeight){
+        captureCanvas.width=video.videoWidth;captureCanvas.height=video.videoHeight;
+      }
+      captureCtx.drawImage(video,0,0,captureCanvas.width,captureCanvas.height);
+      image=captureCanvas.toDataURL('image/jpeg',.75);
+    }
+    const response=await fetch('/api/eye-tracking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image,tracking_id:state.trackingId})});
+    const data=await response.json();
+    if(generation!==state.generation)return;
+    if(!data.success)throw new Error(data.message||data.error||'检测失败');
+    drawOverlay(data);render(data);
+  }catch(error){showToast(error.message);}
+  finally{
+    state.busy=false;
+    if(state.running&&generation===state.generation)state.loopTimer=setTimeout(()=>capture(generation),180);
+  }
+}
+
+async function start(){
+  if(state.running)return;
+  document.getElementById('startBtn').disabled=true;
+  document.getElementById('report').classList.remove('show');
+  try{
+    try{
+      state.stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480}},audio:false});
+      state.cameraMode='browser';
+      video.style.display='block';
+      video.srcObject=state.stream;
+      await video.play();
+    }catch(browserError){
+      const cameraResponse=await fetch('/api/camera/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_index:0})});
+      const cameraData=await cameraResponse.json();
+      if(!cameraData.success)throw new Error((browserError.message||'浏览器摄像头不可用')+'；'+cameraData.message);
+      state.cameraMode='server';
+      video.style.display='none';
+    }
+    const response=await fetch('/api/eye-tracking/start',{method:'POST'});
+    const data=await response.json();
+    if(!data.success||!data.tracking_id)throw new Error(data.message||'检测会话创建失败');
+    state.trackingId=data.tracking_id;
+    state.running=true;state.startedAt=performance.now();state.generation++;
+    document.getElementById('cameraPlaceholder').style.display='none';
+    document.getElementById('startBtn').style.display='none';
+    document.getElementById('finishBtn').style.display='inline-block';
+    setState('准备校准','warn');
+    document.getElementById('assessmentTitle').textContent='正在建立个人基线';
+    state.sessionTimer=setInterval(updateSessionTime,250);
+    capture(state.generation);
+  }catch(error){
+    showToast('摄像头或检测服务启动失败：'+error.message);
+    if(state.stream)state.stream.getTracks().forEach(track=>track.stop());
+    state.stream=null;video.srcObject=null;
+    if(state.cameraMode==='server'){try{await fetch('/api/camera/stop',{method:'POST'});}catch(ignore){}}
+  }finally{document.getElementById('startBtn').disabled=false;}
+}
+
+async function stopCamera(){
+  state.running=false;state.generation++;
+  if(state.loopTimer){clearTimeout(state.loopTimer);state.loopTimer=null;}
+  if(state.sessionTimer){clearInterval(state.sessionTimer);state.sessionTimer=null;}
+  if(state.stream)state.stream.getTracks().forEach(track=>track.stop());
+  state.stream=null;video.srcObject=null;
+  video.style.display='block';
+  if(state.cameraMode==='server'){try{await fetch('/api/camera/stop',{method:'POST'});}catch(error){}}
+  document.getElementById('cameraPlaceholder').style.display='flex';
+  document.getElementById('startBtn').style.display='inline-block';
+  document.getElementById('finishBtn').style.display='none';
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+
+async function finish(){
+  if(!state.trackingId)return;
+  document.getElementById('finishBtn').disabled=true;
+  const id=state.trackingId;
+  await stopCamera();
+  try{
+    await fetch('/api/eye-tracking/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tracking_id:id})});
+    const response=await fetch('/api/eye-tracking/report?tracking_id='+encodeURIComponent(id));
+    const data=await response.json();
+    if(!data.success){showToast(data.message||'报告数据不足');return;}
+    renderReport(data);
+  }catch(error){showToast('报告生成失败：'+error.message);}
+  finally{document.getElementById('finishBtn').disabled=false;state.trackingId=null;}
+}
+
+function renderReport(data){
+  const summary=data.summary;
+  const evaluation=data.evaluation;
+  document.getElementById('reportOverall').textContent=summary.overall_score+'分';
+  setMetric('reportAvg',summary.avg_focus);
+  document.getElementById('reportCoverage').textContent=summary.face_coverage+'%';
+  document.getElementById('reportStability').textContent=summary.stability;
+  document.getElementById('reportDuration').textContent=summary.duration+'秒';
+  document.getElementById('reportDistribution').innerHTML=Object.values(summary.state_distribution||{}).map(item=>`<div class="dist-item"><strong>${item.percent}%</strong>${item.label}<br>${item.seconds}秒</div>`).join('');
+  document.getElementById('reportTip').innerHTML=`<strong>${evaluation.emoji} ${evaluation.level}：</strong>${evaluation.description}<br>${evaluation.trend}<br><br>${(data.suggestions||[]).map(item=>'• '+item).join('<br>')}<br><br><span style="font-size:8px">${data.limitations}</span>`;
+  document.getElementById('report').classList.add('show');
+  document.getElementById('report').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function reset(){
+  if(state.running||state.trackingId)await stopCamera();
+  if(state.trackingId){
+    try{await fetch('/api/eye-tracking/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tracking_id:state.trackingId})});}catch(error){}
+  }
+  state.trackingId=null;state.lastResult=null;state.startedAt=0;
+  document.getElementById('focusValue').innerHTML='--<small>%</small>';
+  document.getElementById('statusTag').textContent='待检测';
+  setState('尚未开始','');
+  document.getElementById('stateReason').textContent='开始后会自动判断专注、分心、疲劳或离开画面。';
+  ['eyeOpenness','avgFocus','gazeLabel','poseLabel','confidenceValue','stabilityValue','faceStatus'].forEach(id=>document.getElementById(id).textContent='--');
+  document.getElementById('blinkCount').textContent='0';
+  document.getElementById('sessionTime').textContent='00:00';
+  document.getElementById('timelineFill').style.width='0';
+  document.getElementById('qualityValue').textContent='--';
+  document.getElementById('qualityFill').style.width='0';
+  document.getElementById('assessmentTitle').textContent='等待开始';
+  document.getElementById('advice').textContent='开始后请自然平视屏幕，保持面部完整入镜约2秒完成个人基线校准。';
+  document.getElementById('report').classList.remove('show');
+}
+
+document.getElementById('startBtn').onclick=start;
+document.getElementById('finishBtn').onclick=finish;
+document.getElementById('resetBtn').onclick=reset;
+window.addEventListener('beforeunload',()=>{if(state.stream)state.stream.getTracks().forEach(track=>track.stop());});
+</script>
+</body>
+</html>

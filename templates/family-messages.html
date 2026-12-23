@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>亲子鼓励与提醒 · FocusGuard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#243f56;--blue:#3d7a9a;--cyan:#5aa8c4;--surface:#fff;--soft:#f7fafd;--line:rgba(61,122,154,.11);--muted:rgba(45,90,122,.56);--shadow:0 13px 36px rgba(52,100,129,.07)}
+body{min-height:100vh;padding:22px;padding-bottom:145px;background:radial-gradient(circle at 90% 0%,rgba(90,168,196,.14),transparent 30%),linear-gradient(180deg,#f7fafd,#f1f7fb)!important;color:var(--navy);font-family:-apple-system,'Segoe UI','PingFang SC',sans-serif!important}
+.message-shell{max-width:1120px;margin:0 auto}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:14px;flex-wrap:wrap}
+.eyebrow{font-size:9px;font-weight:700;letter-spacing:2px;color:var(--cyan);margin-bottom:6px}
+.page-title{font-size:27px;font-weight:760;color:var(--navy)}
+.page-subtitle{font-size:12px;line-height:1.65;color:var(--muted);margin-top:6px;max-width:670px}
+.soft-btn{border:1px solid #d6e4ec;background:#fff;color:var(--blue);border-radius:9px;padding:8px 11px;font:inherit;font-size:9px;font-weight:650;cursor:pointer}
+.soft-btn:hover{background:#eef7fb}
+.soft-btn.primary{background:linear-gradient(135deg,var(--cyan),var(--blue));border-color:transparent;color:#fff}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:12px}
+.stat-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px;box-shadow:0 6px 18px rgba(61,122,154,.05)}
+.stat-label{font-size:8px;color:var(--muted);font-weight:600}
+.stat-value{font-size:21px;font-weight:750;color:var(--blue);margin-top:4px}
+.stat-meta{font-size:8px;color:var(--muted);margin-top:2px}
+.main-grid{display:grid;grid-template-columns:390px minmax(0,1fr);gap:12px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:14px;box-shadow:var(--shadow)}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.panel-title{font-size:12px;font-weight:730;color:var(--navy)}
+.panel-tag{font-size:8px;background:#eef7fb;color:var(--blue);border-radius:999px;padding:3px 7px}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.quick-template{border:1px solid #e0eaf0;background:#f9fcfd;border-radius:8px;padding:7px;text-align:left;font:inherit;font-size:8px;color:var(--blue);cursor:pointer}
+.quick-template:hover{background:#eef7fb}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.field.full{grid-column:1/-1}
+.field label{font-size:8px;font-weight:650;color:var(--muted)}
+.field input,.field select,.field textarea{width:100%;border:1px solid #d8e5ed;border-radius:8px;padding:8px 9px;font:inherit;font-size:9px;color:var(--navy);background:#f9fcfd}
+.field textarea{min-height:95px;resize:vertical;line-height:1.65}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--cyan);background:#fff;box-shadow:0 0 0 3px rgba(90,168,196,.08)}
+.form-actions{display:flex;justify-content:flex-end;margin-top:6px}
+.preview-box{background:linear-gradient(135deg,#eaf5fa,#f9fcfd);border-radius:10px;padding:10px;font-size:9px;line-height:1.65;color:var(--muted);margin:5px 0 9px;min-height:52px}
+.preview-box strong{color:var(--blue)}
+.history-list{display:flex;flex-direction:column;gap:8px}
+.message-card{border:1px solid #e3edf2;border-radius:11px;padding:10px;background:#f9fcfd}
+.message-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.message-type{font-size:9px;font-weight:720;color:var(--blue)}
+.message-date{font-size:8px;color:var(--muted);margin-top:2px}
+.status-badge{font-size:8px;border-radius:999px;padding:3px 6px;background:#fff1df;color:#a47328}
+.status-badge.read{background:#e8f5ee;color:#3c805c}
+.message-content{font-size:9px;line-height:1.7;color:var(--navy);margin-top:7px}
+.message-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:7px;font-size:8px;color:var(--muted)}
+.delete-message{border:none;background:transparent;color:#a9b7bf;font:inherit;font-size:8px;cursor:pointer}
+.empty-state{text-align:center;padding:30px 15px;color:var(--muted);font-size:9px;line-height:1.7}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(10px);background:rgba(35,59,77,.95);color:#fff;border-radius:9px;padding:8px 12px;font-size:9px;z-index:20;opacity:0;pointer-events:none;transition:.2s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){body{padding:13px;padding-bottom:150px}.page-title{font-size:23px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.quick-grid{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/blue-white-theme.css') }}">
+</head>
+<body>
+<div class="message-shell">
+  <header class="page-head">
+    <div><div class="eyebrow">FAMILY ENCOURAGEMENT</div><h1 class="page-title">亲子鼓励与提醒</h1><p class="page-subtitle">用具体、温和的信息支持孩子训练，孩子将在今日专注计划中看到最新内容。</p></div>
+    <button class="soft-btn" id="refreshBtn">刷新消息</button>
+  </header>
+
+  <section class="stats-grid">
+    <div class="stat-card"><div class="stat-label">全部消息</div><div class="stat-value" id="totalMessages">0</div><div class="stat-meta">已发送内容</div></div>
+    <div class="stat-card"><div class="stat-label">未读消息</div><div class="stat-value" id="unreadMessages">0</div><div class="stat-meta">等待孩子查看</div></div>
+    <div class="stat-card"><div class="stat-label">已读消息</div><div class="stat-value" id="readMessages">0</div><div class="stat-meta">孩子已查看</div></div>
+    <div class="stat-card"><div class="stat-label">本周发送</div><div class="stat-value" id="weekMessages">0</div><div class="stat-meta">最近7天</div></div>
+  </section>
+
+  <div class="main-grid">
+    <section class="panel">
+      <div class="panel-head"><span class="panel-title">发送新消息</span><span class="panel-tag">鼓励与提醒</span></div>
+      <div class="quick-grid">
+        <button class="quick-template" data-text="今天先完成一个小目标，你不需要一次做到完美。">给孩子减压</button>
+        <button class="quick-template" data-text="开始训练前先喝水、关掉通知，只专注接下来的十分钟。">训练前提醒</button>
+        <button class="quick-template" data-text="做完这一轮就休息一下，站起来活动和远眺。">休息提醒</button>
+        <button class="quick-template" data-text="我看到你坚持完成了训练，这份努力值得被看见。">肯定努力</button>
+      </div>
+      <form id="messageForm">
+        <div class="form-grid">
+          <div class="field"><label for="messageType">消息类型</label><select id="messageType"><option value="encouragement">鼓励</option><option value="reminder">训练提醒</option><option value="rest">休息提醒</option><option value="achievement">成就肯定</option></select></div>
+          <div class="field"><label for="deliverDate">发送日期</label><input id="deliverDate" type="date" required></div>
+          <div class="field full"><label for="messageChild">孩子</label><select id="messageChild"><option value="">家庭整体</option></select></div>
+          <div class="field full"><label for="messageContent">消息内容</label><textarea id="messageContent" maxlength="1000" required placeholder="写下具体、可执行的鼓励或提醒…"></textarea></div>
+        </div>
+        <div class="preview-box" id="messagePreview"><strong>消息预览：</strong>输入内容后会显示在这里。</div>
+        <div class="form-actions"><button class="soft-btn primary" type="submit" id="sendBtn">发送消息</button></div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><span class="panel-title">消息记录</span><span class="panel-tag" id="recordCount">0 条</span></div>
+      <div class="history-list" id="messageList"></div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const TYPE_LABELS={encouragement:'鼓励',reminder:'训练提醒',rest:'休息提醒',achievement:'成就肯定'};
+const state={messages:[],children:[]};
+function todayKey(date=new Date()){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
+function escapeHtml(value){const div=document.createElement('div');div.textContent=value==null?'':String(value);return div.innerHTML;}
+function showToast(text){const toast=document.getElementById('toast');toast.textContent=text;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1800);}
+async function loadMessages(){
+  try{
+    const response=await fetch('/api/family/messages',{cache:'no-store'});
+    const data=await response.json();
+    if(!data.success)throw new Error(data.error||'消息加载失败');
+    state.messages=data.messages||[];state.children=data.children||[];
+    renderChildOptions();renderStats();renderMessages();
+  }catch(error){showToast(error.message);}
+}
+function renderChildOptions(){
+  document.getElementById('messageChild').innerHTML='<option value="">家庭整体</option>'+state.children.map(child=>`<option value="${child.id}">${escapeHtml(child.name)}</option>`).join('');
+}
+function renderStats(){
+  const week=new Date();week.setHours(0,0,0,0);week.setDate(week.getDate()-6);
+  const recent=state.messages.filter(item=>new Date(item.deliver_date+'T00:00:00')>=week);
+  document.getElementById('totalMessages').textContent=state.messages.length;
+  document.getElementById('unreadMessages').textContent=state.messages.filter(item=>item.status==='unread').length;
+  document.getElementById('readMessages').textContent=state.messages.filter(item=>item.status==='read').length;
+  document.getElementById('weekMessages').textContent=recent.length;
+  document.getElementById('recordCount').textContent=state.messages.length+' 条';
+}
+function renderMessages(){
+  const list=document.getElementById('messageList');
+  if(!state.messages.length){list.innerHTML='<div class="empty-state">还没有亲子消息。可以先发送一条具体的鼓励或训练提醒。</div>';return;}
+  const childMap=Object.fromEntries(state.children.map(child=>[String(child.id),child.name]));
+  list.innerHTML=state.messages.map(item=>{
+    const child=item.child_id?childMap[String(item.child_id)]:'家庭整体';
+    return `<article class="message-card"><div class="message-top"><div><div class="message-type">${TYPE_LABELS[item.message_type]||item.message_type}</div><div class="message-date">${item.deliver_date} · ${escapeHtml(child)}</div></div><span class="status-badge ${item.status==='read'?'read':''}">${item.status==='read'?'已读':'未读'}</span></div><div class="message-content">${escapeHtml(item.content)}</div><div class="message-meta"><span>${item.read_at?'阅读于 '+String(item.read_at).slice(0,16):'等待孩子查看'}</span><button class="delete-message" data-delete="${item.id}">删除</button></div></article>`;
+  }).join('');
+  list.querySelectorAll('[data-delete]').forEach(button=>button.onclick=()=>deleteMessage(button.dataset.delete));
+}
+async function deleteMessage(id){
+  if(!confirm('确定删除这条消息吗？'))return;
+  try{
+    const response=await fetch('/api/family/messages/'+id,{method:'DELETE'});
+    const data=await response.json();
+    if(!data.success)throw new Error(data.error||'删除失败');
+    await loadMessages();showToast('消息已删除');
+  }catch(error){showToast(error.message);}
+}
+document.getElementById('messageContent').addEventListener('input',event=>{document.getElementById('messagePreview').innerHTML='<strong>消息预览：</strong>'+escapeHtml(event.target.value||'输入内容后会显示在这里。');});
+document.querySelectorAll('.quick-template').forEach(button=>button.onclick=()=>{document.getElementById('messageContent').value=button.dataset.text;document.getElementById('messageContent').dispatchEvent(new Event('input'));});
+document.getElementById('messageForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=document.getElementById('sendBtn');button.disabled=true;
+  const content=document.getElementById('messageContent').value.trim();
+  if(!content){showToast('请输入消息内容');button.disabled=false;return;}
+  try{
+    const response=await fetch('/api/family/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      message_type:document.getElementById('messageType').value,
+      child_id:document.getElementById('messageChild').value||null,
+      deliver_date:document.getElementById('deliverDate').value,
+      content
+    })});
+    const data=await response.json();
+    if(!data.success)throw new Error(data.error||'发送失败');
+    document.getElementById('messageContent').value='';
+    document.getElementById('messagePreview').innerHTML='<strong>消息预览：</strong>输入内容后会显示在这里。';
+    document.getElementById('deliverDate').value=todayKey();
+    await loadMessages();showToast('消息已发送');
+  }catch(error){showToast(error.message);}
+  finally{button.disabled=false;}
+});
+document.getElementById('refreshBtn').onclick=loadMessages;
+document.getElementById('deliverDate').value=todayKey();
+loadMessages();
+</script>
+</body>
+</html>

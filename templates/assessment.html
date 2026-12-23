@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusGuard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+    font-family:-apple-system,'Segoe UI','PingFang SC','Helvetica Neue',sans-serif;
+    background:#f5f0ea;color:#2d6a4f;min-height:100vh;
+    padding:16px;
+}
+.card{max-width:900px;margin:0 auto}
+</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/blue-white-theme.css') }}">
+</head>
+<body>
+<style scoped>
+    .assessment-wrap {
+        padding: 20px;
+        max-width: 750px;
+        margin: 0 auto;
+    }
+    .intro-card {
+        background: white;
+        border-radius: 28px;
+        padding: 28px;
+        border: 1px solid #e8e0d4;
+        text-align: center;
+    }
+    .intro-icon { font-size: 56px; margin-bottom: 16px; }
+    .dimension-list { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 20px 0; }
+    .dimension-tag { background: #f5f0ea; padding: 6px 14px; border-radius: 30px; font-size: 12px; color: #5a6a5a; }
+    .test-card {
+        background: white;
+        border-radius: 28px;
+        padding: 24px;
+        border: 1px solid #e8e0d4;
+    }
+    .progress-info { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 12px; color: #9a8a7a; }
+    .progress-bar-bg { background: #e8e0d4; border-radius: 20px; height: 6px; margin-bottom: 20px; }
+    .progress-fill { background: #2d6a4f; height: 100%; border-radius: 20px; width: 0%; transition: width 0.3s; }
+    .dimension-indicator { font-size: 12px; color: #c9aa8a; margin-bottom: 16px; padding: 4px 10px; background: #faf8f5; display: inline-block; border-radius: 20px; }
+    .question-text { font-size: 20px; font-weight: 500; color: #4a5a4a; margin: 20px 0; line-height: 1.4; }
+    .options-grid { display: grid; gap: 12px; margin: 20px 0; }
+    .options-grid.two-cols { grid-template-columns: repeat(2, 1fr); }
+    .option-btn {
+        padding: 14px;
+        border: 1px solid #e0d8ce;
+        border-radius: 60px;
+        background: white;
+        font-size: 14px;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.2s;
+    }
+    .option-btn:hover { background: #f0e8e0; transform: scale(1.01); }
+    .timer-bar { height: 4px; background: #e8e0d4; border-radius: 4px; margin: 16px 0; overflow: hidden; }
+    .timer-fill { height: 100%; width: 100%; background: #c9aa8a; animation: countdown 12s linear forwards; }
+    @keyframes countdown { from { width: 100%; } to { width: 0%; } }
+    .result-card {
+        background: white;
+        border-radius: 28px;
+        padding: 28px;
+        border: 1px solid #e8e0d4;
+    }
+    .score-circle { width: 140px; height: 140px; margin: 0 auto 20px; }
+    .radial-bg { background: #f5f0ea; border-radius: 50%; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+    .score-number { font-size: 48px; font-weight: 700; color: #2d6a4f; }
+    .dimension-scores { display: flex; flex-direction: column; gap: 12px; margin: 20px 0; }
+    .dimension-row { display: flex; align-items: center; gap: 10px; }
+    .dimension-name { width: 80px; font-size: 13px; color: #6a7a6a; }
+    .dimension-bar { flex: 1; height: 8px; background: #e8e0d4; border-radius: 10px; overflow: hidden; }
+    .dimension-fill { height: 100%; border-radius: 10px; width: 0%; }
+    .btn-group { display: flex; gap: 12px; margin-top: 24px; }
+    .btn-primary { flex: 1; background: #2d6a4f; color: white; border: none; padding: 12px; border-radius: 40px; cursor: pointer; font-size: 14px; }
+    .btn-secondary { flex: 1; background: #e0d8ce; color: #5a6a5a; border: none; padding: 12px; border-radius: 40px; cursor: pointer; font-size: 14px; }
+    .suggestion-box { background: #f5f0ea; border-radius: 20px; padding: 16px; margin: 20px 0; }
+    .history-list { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e8e0d4; }
+    .history-item { display: flex; justify-content: space-between; padding: 8px 0; font-size: 12px; border-bottom: 1px solid #f0e8e0; }
+    @media (max-width: 500px) { .options-grid.two-cols { grid-template-columns: 1fr; } .question-text { font-size: 18px; } }
+</style>
+
+<div class="assessment-wrap">
+    <div class="intro-card" id="startView">
+        <div class="intro-icon">🧪</div>
+        <h2 style="color:#2d6a4f; margin-bottom:8px;">专注力多维测评</h2>
+        <p style="color:#8a7a6a; margin-bottom:20px;">5个维度 · 12道随机题 · 限时12秒/题</p>
+        <div class="dimension-list">
+            <span class="dimension-tag">👁️ 注意力</span>
+            <span class="dimension-tag">⚡ 反应速度</span>
+            <span class="dimension-tag">🧠 记忆力</span>
+            <span class="dimension-tag">🔍 逻辑推理</span>
+            <span class="dimension-tag">🎯 抗干扰</span>
+        </div>
+        <div style="background:#f5f0ea; border-radius:20px; padding:16px; margin:20px 0; text-align:left;">
+            <p style="font-size:13px; margin-bottom:6px;">📋 测评说明</p>
+            <p style="font-size:12px; color:#6a7a6a;">• 共12道随机选择题（每题12秒）<br>• 涵盖5个专注力维度<br>• 每次题目都不同<br>• 完成后生成详细分析报告</p>
+        </div>
+        <button class="btn-primary" id="startTestBtn" style="width:100%;">开始测评 →</button>
+    </div>
+</div>
+
+<script>
+(function() {
+    // ==================== 完整题库（50+题） ====================
+    var fullQuestionBank = [
+        // 注意力维度 (12题)
+        { text: "找出规律：3, 6, 9, 12, ?", options: ["14", "15", "16", "18"], correct: 1, dim: "注意力" },
+        { text: "下列哪个数字与其他不同？", options: ["47", "53", "61", "64"], correct: 3, dim: "注意力" },
+        { text: "完成序列：A, C, E, G, ?", options: ["H", "I", "J", "K"], correct: 1, dim: "注意力" },
+        { text: "找出规律：1, 4, 9, 16, ?", options: ["20", "24", "25", "30"], correct: 2, dim: "注意力" },
+        { text: "下面哪个词与其他不同？", options: ["快乐", "悲伤", "愤怒", "桌子"], correct: 3, dim: "注意力" },
+        { text: "完成：2, 5, 10, 17, ?", options: ["24", "26", "28", "30"], correct: 1, dim: "注意力" },
+        { text: "找出不同：正方形、圆形、三角形、红色", options: ["正方形", "圆形", "三角形", "红色"], correct: 3, dim: "注意力" },
+        { text: "8, 27, 64, 125, ?", options: ["216", "225", "256", "343"], correct: 0, dim: "注意力" },
+        { text: "找出规律：5, 10, 20, 40, ?", options: ["60", "70", "80", "90"], correct: 2, dim: "注意力" },
+        { text: "下面哪个是电器？", options: ["冰箱", "书本", "铅笔", "橡皮"], correct: 0, dim: "注意力" },
+        { text: "哪个是学习用品？", options: ["铅笔", "汽车", "苹果", "电视"], correct: 0, dim: "注意力" },
+        { text: "找出规律：100, 90, 81, 73, ?", options: ["64", "65", "66", "67"], correct: 2, dim: "注意力" },
+
+        // 反应速度维度 (12题)
+        { text: "红灯停，绿灯？", options: ["停", "行", "慢", "等"], correct: 1, dim: "反应速度" },
+        { text: "看到前方有危险，应该？", options: ["加速冲过去", "立即刹车", "闭上眼睛", "大声喊叫"], correct: 1, dim: "反应速度" },
+        { text: "听到火警铃声，应该？", options: ["继续睡觉", "迅速撤离", "躲进角落", "打电话聊天"], correct: 1, dim: "反应速度" },
+        { text: "手机突然没电了，首先？", options: ["找充电器", "关机", "继续使用", "扔了"], correct: 0, dim: "反应速度" },
+        { text: "考试时间快到了，应该？", options: ["放弃", "加速答题", "发呆", "睡觉"], correct: 1, dim: "反应速度" },
+        { text: "过马路时看到绿灯闪烁，应该？", options: ["冲过去", "停下等待", "慢慢走", "跑过去"], correct: 1, dim: "反应速度" },
+        { text: "发现作业忘带了，应该？", options: ["告诉老师", "假装没带", "回家取", "抄同学的"], correct: 0, dim: "反应速度" },
+        { text: "电脑死机了，首先？", options: ["砸电脑", "重启", "继续点", "不管"], correct: 1, dim: "反应速度" },
+        { text: "看到有人摔倒，应该？", options: ["假装没看见", "扶起来", "拍照", "跑开"], correct: 1, dim: "反应速度" },
+        { text: "上课铃响了，应该？", options: ["继续玩", "回座位", "去厕所", "聊天"], correct: 1, dim: "反应速度" },
+        { text: "发现家里着火了，首先？", options: ["救财物", "报警", "救宠物", "围观"], correct: 1, dim: "反应速度" },
+        { text: "陌生人问路，应该？", options: ["不理睬", "热情指路", "带路", "跑开"], correct: 1, dim: "反应速度" },
+
+        // 记忆力维度 (12题)
+        { text: "昨天是周一，明天是？", options: ["周二", "周三", "周四", "周五"], correct: 1, dim: "记忆力" },
+        { text: "数字序列：7, 14, 21, 28, ?", options: ["32", "35", "42", "49"], correct: 1, dim: "记忆力" },
+        { text: "春夏秋冬，下一个季节是？", options: ["春", "夏", "秋", "冬"], correct: 0, dim: "记忆力" },
+        { text: "中国首都是？", options: ["上海", "广州", "北京", "深圳"], correct: 2, dim: "记忆力" },
+        { text: "一周有几天？", options: ["5天", "6天", "7天", "8天"], correct: 2, dim: "记忆力" },
+        { text: "一年有多少个月？", options: ["10个", "11个", "12个", "13个"], correct: 2, dim: "记忆力" },
+        { text: "水的化学式是？", options: ["O2", "CO2", "H2O", "NaCl"], correct: 2, dim: "记忆力" },
+        { text: "地球的卫星是？", options: ["太阳", "月亮", "火星", "木星"], correct: 1, dim: "记忆力" },
+        { text: "《静夜思》的作者是？", options: ["杜甫", "李白", "王维", "白居易"], correct: 1, dim: "记忆力" },
+        { text: "彩虹有几种颜色？", options: ["5种", "6种", "7种", "8种"], correct: 2, dim: "记忆力" },
+        { text: "最小的质数是？", options: ["0", "1", "2", "3"], correct: 2, dim: "记忆力" },
+        { text: "奥林匹克五环有几种颜色？", options: ["3种", "4种", "5种", "6种"], correct: 2, dim: "记忆力" },
+
+        // 逻辑推理维度 (12题)
+        { text: "如果△+□=10，△-□=2，那么△=？", options: ["4", "5", "6", "7"], correct: 2, dim: "逻辑推理" },
+        { text: "苹果比香蕉贵，香蕉比橘子贵，那么？", options: ["苹果最便宜", "橘子最贵", "苹果最贵", "一样贵"], correct: 2, dim: "逻辑推理" },
+        { text: "A比B高，C比B矮，谁最高？", options: ["A", "B", "C", "一样高"], correct: 0, dim: "逻辑推理" },
+        { text: "如果1=3，2=6，3=9，那么4=？", options: ["10", "11", "12", "13"], correct: 2, dim: "逻辑推理" },
+        { text: "如果今天下雨，我就不去公园。今天下雨了，所以？", options: ["我去公园", "我不去公园", "可能去", "不知道"], correct: 1, dim: "逻辑推理" },
+        { text: "所有的猫都是动物。小白是猫，所以？", options: ["小白是动物", "小白不是动物", "小白是狗", "不确定"], correct: 0, dim: "逻辑推理" },
+        { text: "如果A>B，B>C，那么？", options: ["A<C", "A=C", "A>C", "无法判断"], correct: 2, dim: "逻辑推理" },
+        { text: "3个苹果加2个苹果等于？", options: ["4个", "5个", "6个", "7个"], correct: 1, dim: "逻辑推理" },
+        { text: "所有正方形都是长方形，这个说法？", options: ["正确", "错误", "不一定", "不知道"], correct: 0, dim: "逻辑推理" },
+        { text: "小明比小红大2岁，小红比小华大3岁，谁最小？", options: ["小明", "小红", "小华", "一样"], correct: 2, dim: "逻辑推理" },
+        { text: "如果2+3=10，4+5=36，那么6+7=？", options: ["42", "48", "56", "64"], correct: 2, dim: "逻辑推理" },
+        { text: "三个连续奇数之和是27，最小的数是？", options: ["5", "7", "9", "11"], correct: 1, dim: "逻辑推理" },
+
+        // 抗干扰维度 (12题)
+        { text: "学习时手机响了，最好？", options: ["立即接听", "看完再回", "调静音", "边学边聊"], correct: 2, dim: "抗干扰" },
+        { text: "在嘈杂环境中学习，应该？", options: ["放弃学习", "戴上耳机", "大声朗读", "去睡觉"], correct: 1, dim: "抗干扰" },
+        { text: "做作业时想看电视，应该？", options: ["先看电视", "做完再看", "边看边做", "不做了"], correct: 1, dim: "抗干扰" },
+        { text: "上课时同学找你说话，应该？", options: ["和他聊天", "专心听课", "传纸条", "睡觉"], correct: 1, dim: "抗干扰" },
+        { text: "如何提高专注力？", options: ["多任务同时做", "一次只做一件事", "不停看手机", "熬夜"], correct: 1, dim: "抗干扰" },
+        { text: "学习时总是想玩手机，最好？", options: ["把手机放远", "边学边玩", "玩够再学", "熬夜补"], correct: 0, dim: "抗干扰" },
+        { text: "考试时旁边同学在抖腿，应该？", options: ["盯着看", "告诉老师", "专注自己", "也抖腿"], correct: 2, dim: "抗干扰" },
+        { text: "网课时弹出游戏广告，应该？", options: ["点进去玩", "关掉继续上课", "看一下再关", "截图分享"], correct: 1, dim: "抗干扰" },
+        { text: "写作业时肚子饿了，最好？", options: ["忍着写完", "先吃点东西", "不写了", "边吃边写"], correct: 1, dim: "抗干扰" },
+        { text: "学习效率低怎么办？", options: ["休息一下", "硬撑继续", "放弃学习", "玩手机"], correct: 0, dim: "抗干扰" },
+        { text: "如何减少分心？", options: ["清理桌面", "开电视", "玩手机", "躺着学"], correct: 0, dim: "抗干扰" },
+        { text: "上课走神怎么办？", options: ["掐自己", "盯着老师", "记笔记", "看窗外"], correct: 2, dim: "抗干扰" }
+    ];
+
+    // 维度颜色配置
+    var dimColors = {
+        "注意力": "#2d6a4f",
+        "反应速度": "#c9aa8a",
+        "记忆力": "#8ba888",
+        "逻辑推理": "#5a6e5a",
+        "抗干扰": "#d4a574"
+    };
+
+    var step = 'start';
+    var currentQuestions = [];
+    var currentIndex = 0;
+    var answers = [];
+    var timerInterval = null;
+    var timeLeft = 12;
+
+    // 随机抽取12道题（每个维度2-3题）
+    function selectRandomQuestions() {
+        var byDim = { "注意力": [], "反应速度": [], "记忆力": [], "逻辑推理": [], "抗干扰": [] };
+        for (var i = 0; i < fullQuestionBank.length; i++) {
+            var q = fullQuestionBank[i];
+            byDim[q.dim].push(q);
+        }
+
+        var selected = [];
+        var dims = ["注意力", "反应速度", "记忆力", "逻辑推理", "抗干扰"];
+        for (var d = 0; d < dims.length; d++) {
+            var dim = dims[d];
+            var arr = byDim[dim].slice();
+            // 随机打乱
+            for (var j = arr.length - 1; j > 0; j--) {
+                var r = Math.floor(Math.random() * (j + 1));
+                var temp = arr[j];
+                arr[j] = arr[r];
+                arr[r] = temp;
+            }
+            // 每个维度取2-3题
+            var take = dim === "注意力" || dim === "逻辑推理" ? 3 : 2;
+            for (var k = 0; k < take && k < arr.length; k++) {
+                selected.push(arr[k]);
+            }
+        }
+        // 整体打乱
+        for (var s = selected.length - 1; s > 0; s--) {
+            var r2 = Math.floor(Math.random() * (s + 1));
+            var temp2 = selected[s];
+            selected[s] = selected[r2];
+            selected[r2] = temp2;
+        }
+        return selected;
+    }
+
+    function render() {
+        var container = document.querySelector('.assessment-wrap');
+        if (!container) return;
+
+        if (step === 'start') {
+            container.innerHTML = '<div class="intro-card">' +
+                '<div class="intro-icon">🧪</div>' +
+                '<h2 style="color:#2d6a4f; margin-bottom:8px;">专注力多维测评</h2>' +
+                '<p style="color:#8a7a6a; margin-bottom:20px;">5个维度 · 12道随机题 · 限时12秒/题</p>' +
+                '<div class="dimension-list">' +
+                '<span class="dimension-tag">👁️ 注意力</span>' +
+                '<span class="dimension-tag">⚡ 反应速度</span>' +
+                '<span class="dimension-tag">🧠 记忆力</span>' +
+                '<span class="dimension-tag">🔍 逻辑推理</span>' +
+                '<span class="dimension-tag">🎯 抗干扰</span>' +
+                '</div>' +
+                '<div style="background:#f5f0ea; border-radius:20px; padding:16px; margin:20px 0; text-align:left;">' +
+                '<p style="font-size:13px; margin-bottom:6px;">📋 测评说明</p>' +
+                '<p style="font-size:12px; color:#6a7a6a;">• 共12道随机选择题（每题12秒）<br>• 涵盖5个专注力维度<br>• 每次题目都不同<br>• 完成后生成详细分析报告</p>' +
+                '</div>' +
+                '<button class="btn-primary" id="startTestBtn" style="width:100%;">开始测评 →</button>' +
+                '</div>';
+            var startBtn = document.getElementById('startTestBtn');
+            if (startBtn) {
+                startBtn.onclick = function() {
+                    currentQuestions = selectRandomQuestions();
+                    currentIndex = 0;
+                    answers = [];
+                    step = 'test';
+                    render();
+                    startTimer();
+                };
+            }
+        }
+        else if (step === 'test') {
+            var q = currentQuestions[currentIndex];
+            var progress = (currentIndex / currentQuestions.length) * 100;
+            var color = dimColors[q.dim] || "#2d6a4f";
+            container.innerHTML = '<div class="test-card">' +
+                '<div class="progress-info">' +
+                '<span>第 ' + (currentIndex+1) + ' / ' + currentQuestions.length + ' 题</span>' +
+                '<span>⏱️ <span id="timerText">' + timeLeft + '</span>秒</span>' +
+                '</div>' +
+                '<div class="progress-bar-bg"><div class="progress-fill" style="width:' + progress + '%; background:' + color + '"></div></div>' +
+                '<div class="dimension-indicator" style="color:' + color + '">' + q.dim + '</div>' +
+                '<div class="question-text">' + q.text + '</div>' +
+                '<div class="options-grid two-cols" id="optionsContainer"></div>' +
+                '<div class="timer-bar"><div class="timer-fill"></div></div>' +
+                '</div>';
+
+            var optsDiv = document.getElementById('optionsContainer');
+            for (var i = 0; i < q.options.length; i++) {
+                var btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = q.options[i];
+                btn.onclick = (function(idx) {
+                    return function() { selectAnswer(idx); };
+                })(i);
+                optsDiv.appendChild(btn);
+            }
+        }
+        else if (step === 'result') {
+            // 计算各维度得分
+            var dimScores = { "注意力": { correct: 0, total: 0 }, "反应速度": { correct: 0, total: 0 }, "记忆力": { correct: 0, total: 0 }, "逻辑推理": { correct: 0, total: 0 }, "抗干扰": { correct: 0, total: 0 } };
+            for (var i = 0; i < answers.length; i++) {
+                var q = currentQuestions[i];
+                var dim = q.dim;
+                dimScores[dim].total++;
+                if (answers[i] === q.correct) {
+                    dimScores[dim].correct++;
+                }
+            }
+
+            var totalCorrect = 0;
+            for (var d in dimScores) {
+                totalCorrect += dimScores[d].correct;
+            }
+            var percent = Math.round((totalCorrect / currentQuestions.length) * 100);
+
+            // 找出最强和最弱维度
+            var bestDim = "", worstDim = "";
+            var bestScore = 0, worstScore = 100;
+            for (var d2 in dimScores) {
+                var pct = dimScores[d2].total > 0 ? (dimScores[d2].correct / dimScores[d2].total) * 100 : 0;
+                if (pct > bestScore) { bestScore = pct; bestDim = d2; }
+                if (pct < worstScore) { worstScore = pct; worstDim = d2; }
+            }
+
+            var level = percent >= 80 ? '优秀' : (percent >= 60 ? '良好' : (percent >= 40 ? '一般' : '待提升'));
+            var levelColor = percent >= 80 ? '#2d6a4f' : (percent >= 60 ? '#8ba888' : (percent >= 40 ? '#c9aa8a' : '#d4a0a0'));
+            var levelEmoji = percent >= 80 ? '🌟' : (percent >= 60 ? '👍' : (percent >= 40 ? '📌' : '💪'));
+
+            // 生成维度得分HTML
+            var dimHtml = '';
+            var dimOrder = ["注意力", "反应速度", "记忆力", "逻辑推理", "抗干扰"];
+            for (var i = 0; i < dimOrder.length; i++) {
+                var dim = dimOrder[i];
+                var data = dimScores[dim];
+                var pct = data.total > 0 ? (data.correct / data.total) * 100 : 0;
+                var col = dimColors[dim];
+                dimHtml += '<div class="dimension-row">' +
+                    '<span class="dimension-name">' + dim + '</span>' +
+                    '<div class="dimension-bar"><div class="dimension-fill" style="width:' + pct + '%; background:' + col + '"></div></div>' +
+                    '<span style="font-size:12px; width:45px;">' + Math.round(pct) + '%</span>' +
+                    '</div>';
+            }
+
+            // 历史记录
+            var history = JSON.parse(localStorage.getItem('focus_assessment_history') || '[]');
+            history.unshift({ date: new Date().toISOString(), score: totalCorrect, total: currentQuestions.length, percent: percent });
+            localStorage.setItem('focus_assessment_history', JSON.stringify(history.slice(0, 10)));
+
+            var historyHtml = '';
+            if (history.length > 1) {
+                historyHtml = '<div class="history-list"><div style="font-size:12px; color:#8a7a6a; margin-bottom:6px;">📈 最近5次记录</div>';
+                for (var h = 0; h < Math.min(5, history.length - 1); h++) {
+                    var rec = history[h + 1];
+                    historyHtml += '<div class="history-item"><span>' + new Date(rec.date).toLocaleDateString() + '</span><span>' + rec.score + '/' + rec.total + '</span><span style="color:' + (rec.percent >= 80 ? '#2d6a4f' : '#c9aa8a') + '">' + rec.percent + '%</span></div>';
+                }
+                historyHtml += '</div>';
+            }
+
+            var suggestion = '';
+            if (percent >= 80) {
+                suggestion = '🎉 专注力非常优秀！可以挑战更高难度的训练，保持每日练习~';
+            } else if (percent >= 60) {
+                suggestion = '👍 专注力良好！' + (worstDim ? '建议多练习「' + worstDim + '」相关题目。' : '坚持每天训练会更好！');
+            } else if (percent >= 40) {
+                suggestion = '📌 专注力一般，' + (worstDim ? '「' + worstDim + '」是你的弱项，多做针对性训练。' : '建议每天坚持训练10-15分钟。');
+            } else {
+                suggestion = '💪 专注力需要提升，建议从基础训练开始，循序渐进，每天进步一点点！';
+            }
+
+            container.innerHTML = '<div class="result-card">' +
+                '<h2 style="color:#2d6a4f; text-align:center;">📊 测评报告</h2>' +
+                '<div class="score-circle"><div class="radial-bg"><div class="score-number">' + percent + '%</div><div style="font-size:12px;">综合评分</div></div></div>' +
+                '<div style="text-align:center;"><span style="background:' + levelColor + '20; color:' + levelColor + '; padding:4px 16px; border-radius:30px; font-size:14px;">' + levelEmoji + ' ' + level + '</span></div>' +
+                '<div class="dimension-scores">' + dimHtml + '</div>' +
+                '<div class="suggestion-box"><strong>💡 分析建议</strong><p style="font-size:13px; margin-top:8px;">' + suggestion + '</p></div>' +
+                '<div class="btn-group"><button class="btn-secondary" id="restartBtn">重新测评</button><button class="btn-primary" id="trainingBtn">去训练</button></div>' +
+                historyHtml +
+                '</div>';
+
+            var restartBtn = document.getElementById('restartBtn');
+            if (restartBtn) {
+                restartBtn.onclick = function() { step = 'start'; render(); };
+            }
+            var trainingBtn = document.getElementById('trainingBtn');
+            if (trainingBtn) {
+                trainingBtn.onclick = function() {
+                    var nav = document.getElementById('navTraining');
+                    if (nav) nav.click();
+                };
+            }
+        }
+    }
+
+    function startTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        timeLeft = 12;
+        var timerSpan = document.getElementById('timerText');
+        var fill = document.querySelector('.timer-fill');
+        if (fill) {
+            fill.style.animation = 'none';
+            fill.offsetHeight;
+            fill.style.animation = 'countdown 12s linear forwards';
+        }
+        timerInterval = setInterval(function() {
+            timeLeft--;
+            if (timerSpan) timerSpan.textContent = timeLeft;
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                nextQuestion();
+            }
+        }, 1000);
+    }
+
+    function nextQuestion() {
+        if (step !== 'test') return;
+        if (timeLeft <= 0) {
+            answers.push(-1);
+        }
+        currentIndex++;
+        if (currentIndex >= currentQuestions.length) {
+            step = 'result';
+            render();
+        } else {
+            render();
+            startTimer();
+        }
+    }
+
+    function selectAnswer(selected) {
+        if (timerInterval) clearInterval(timerInterval);
+        answers.push(selected);
+        currentIndex++;
+        if (currentIndex >= currentQuestions.length) {
+            step = 'result';
+            render();
+        } else {
+            render();
+            startTimer();
+        }
+    }
+
+    render();
+})();
+</script>
+
+</body>
+</html>

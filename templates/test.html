@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>舒尔特方格测试</title>
+    <style>
+        body {
+            background: #e9f0f5;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            max-width: 450px;
+            width: 100%;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1a4c6e;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .info {
+            display: flex;
+            justify-content: space-between;
+            background: #f8fafc;
+            padding: 12px 16px;
+            border-radius: 40px;
+            margin: 16px 0;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 20px auto;
+        }
+        .cell {
+            background: linear-gradient(135deg, #f4f0e8, #e8e0d0);
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: bold;
+            border-radius: 16px;
+            cursor: pointer;
+        }
+        .cell.correct {
+            background: #a2d9a2;
+            transform: scale(0.95);
+        }
+        button {
+            background: #3b7cbf;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 16px;
+        }
+        .message {
+            text-align: center;
+            padding: 10px;
+            border-radius: 30px;
+            margin: 16px 0;
+            background: #e8f4fd;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="title">🐟 舒尔特方格 · 专注力训练</div>
+    <div class="info">
+        <span>🎯 目标: <strong id="next">1</strong></span>
+        <span>✅ 进度: <strong id="progress">0</strong>/9</span>
+        <span>⏱️ 用时: <strong id="timer">0.00</strong>秒</span>
+    </div>
+    <div id="grid" class="grid"></div>
+    <div id="msg" class="message">✨ 点击数字开始挑战！</div>
+    <button id="shuffle">🔄 洗牌</button>
+</div>
+
+<script>
+    // 游戏数据
+    let numbers = [];
+    let current = 1;
+    let active = false;
+    let startTime = null;
+    let timerInterval = null;
+
+    // 生成随机数组
+    function shuffleArray() {
+        let arr = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    // 渲染网格
+    function renderGrid() {
+        const grid = document.getElementById('grid');
+        grid.innerHTML = '';
+        for (let i = 0; i < numbers.length; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.textContent = numbers[i];
+            cell.onclick = (function(v) {
+                return function() { onCellClick(v); };
+            })(numbers[i]);
+            grid.appendChild(cell);
+        }
+    }
+
+    // 更新显示
+    function updateDisplay() {
+        document.getElementById('next').textContent = current;
+        document.getElementById('progress').textContent = current - 1;
+    }
+
+    // 开始计时
+    function startTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        startTime = performance.now();
+        timerInterval = setInterval(() => {
+            if (active && startTime) {
+                const elapsed = ((performance.now() - startTime) / 1000).toFixed(2);
+                document.getElementById('timer').textContent = elapsed;
+            }
+        }, 100);
+    }
+
+    // 点击格子
+    function onCellClick(value) {
+        const msg = document.getElementById('msg');
+
+        if (!active && current === 1) {
+            active = true;
+            startTimer();
+            msg.textContent = '🎯 游戏开始！从 1 开始';
+            msg.style.background = '#e8f4fd';
+        }
+        if (!active) return;
+
+        if (value === current) {
+            // 正确
+            current++;
+            updateDisplay();
+
+            // 高亮正确格子
+            const cells = document.querySelectorAll('.cell');
+            for (let c of cells) {
+                if (parseInt(c.textContent) === value) {
+                    c.classList.add('correct');
+                    setTimeout(() => c.classList.remove('correct'), 200);
+                    break;
+                }
+            }
+
+            msg.textContent = `✅ 正确！下一个: ${current}`;
+            msg.style.background = '#ecfdf5';
+            msg.style.color = '#5a8c6a';
+
+            if (current === 10) {
+                if (timerInterval) clearInterval(timerInterval);
+                active = false;
+                const finalTime = document.getElementById('timer').textContent;
+                msg.innerHTML = `🎉 完成！用时 ${finalTime} 秒！ 🎉`;
+                msg.style.background = '#d1fae5';
+                msg.style.color = '#059669';
+            }
+        } else {
+            // 错误
+            msg.textContent = `❌ 顺序错误！应该点击 ${current}`;
+            msg.style.background = '#fee2e2';
+            msg.style.color = '#e74c3c';
+
+            const cells = document.querySelectorAll('.cell');
+            for (let c of cells) {
+                if (parseInt(c.textContent) === value) {
+                    c.style.background = '#ffb3b3';
+                    setTimeout(() => c.style.background = '', 300);
+                    break;
+                }
+            }
+        }
+    }
+
+    // 重置游戏
+    function resetGame() {
+        if (timerInterval) clearInterval(timerInterval);
+        numbers = shuffleArray();
+        current = 1;
+        active = false;
+        startTime = null;
+        renderGrid();
+        updateDisplay();
+        document.getElementById('timer').textContent = '0.00';
+        const msg = document.getElementById('msg');
+        msg.textContent = '🔄 已洗牌，点击数字开始！';
+        msg.style.background = '#e8f4fd';
+        msg.style.color = '#3b7cbf';
+    }
+
+    // 绑定按钮
+    document.getElementById('shuffle').onclick = resetGame;
+
+    // 初始化
+    numbers = shuffleArray();
+    renderGrid();
+    console.log('游戏已启动，点击数字开始');
+</script>
+</body>
+</html>

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家庭支持咨询 · FocusGuard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#243f56;--blue:#3d7a9a;--cyan:#5aa8c4;--surface:#fff;--soft:#f7fafd;--line:rgba(61,122,154,.11);--muted:rgba(45,90,122,.56);--shadow:0 12px 34px rgba(52,100,129,.07)}
+body{min-height:100vh;padding:22px;padding-bottom:145px;background:radial-gradient(circle at 90% 0%,rgba(90,168,196,.14),transparent 30%),linear-gradient(180deg,#f7fafd,#f1f7fb)!important;color:var(--navy);font-family:-apple-system,'Segoe UI','PingFang SC',sans-serif!important}
+.consult-shell{max-width:1200px;margin:0 auto}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:14px;flex-wrap:wrap}
+.eyebrow{font-size:9px;font-weight:700;letter-spacing:2px;color:var(--cyan);margin-bottom:6px}
+.page-title{font-size:27px;font-weight:760;color:var(--navy)}
+.page-subtitle{font-size:12px;line-height:1.65;color:var(--muted);margin-top:6px;max-width:680px}
+.privacy-note{background:rgba(255,255,255,.8);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:9px;line-height:1.6;color:var(--muted);max-width:255px}
+.consult-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.chat-panel{display:flex;flex-direction:column;min-height:670px;overflow:hidden}
+.chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.assistant-title{display:flex;align-items:center;gap:9px}
+.assistant-avatar{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,var(--cyan),var(--blue));color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800}
+.assistant-title strong{display:block;font-size:12px;color:var(--navy)}
+.assistant-title span{display:block;font-size:8px;color:var(--muted);margin-top:2px}
+.head-actions{display:flex;gap:6px}
+.icon-btn{border:1px solid #d7e4ec;background:#fff;color:var(--blue);border-radius:8px;padding:6px 9px;font:inherit;font-size:8px;cursor:pointer}
+.icon-btn:hover{background:#eef7fb}
+.modes{display:flex;gap:5px;padding:9px 12px;background:#f9fcfd;border-bottom:1px solid var(--line)}
+.mode-btn{border:1px solid transparent;background:#eef5f8;color:var(--muted);border-radius:8px;padding:6px 10px;font:inherit;font-size:9px;cursor:pointer}
+.mode-btn.active{background:#fff;color:var(--blue);border-color:rgba(90,168,196,.28);font-weight:700}
+.chat-messages{padding:14px;overflow-y:auto;flex:1;min-height:390px;max-height:500px;background:linear-gradient(180deg,#fbfdfe,#f7fafd)}
+.message-row{display:flex;margin-bottom:12px}
+.message-row.user{justify-content:flex-end}
+.bubble{max-width:82%;padding:10px 12px;border-radius:14px;font-size:10px;line-height:1.7}
+.bubble.user{background:linear-gradient(135deg,var(--cyan),var(--blue));color:#fff;border-bottom-right-radius:4px}
+.bubble.assistant{background:#fff;color:var(--navy);border:1px solid var(--line);border-bottom-left-radius:4px;box-shadow:0 4px 12px rgba(61,122,154,.04)}
+.bubble.assistant.urgent{background:#fff5f5;border-color:#efd6d6}
+.assistant-heading{font-size:10px;font-weight:750;color:var(--blue);margin-bottom:5px}
+.assistant-context{font-size:8px;line-height:1.55;background:#eef7fb;color:var(--blue);border-radius:7px;padding:6px 8px;margin:7px 0}
+.assistant-actions{margin:7px 0 0 14px}
+.assistant-actions li{font-size:9px;line-height:1.65;color:var(--muted);margin-bottom:2px}
+.related-list{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.related-link{border:1px solid #d5e5ed;background:#f8fbfd;color:var(--blue);border-radius:7px;padding:4px 7px;font:inherit;font-size:8px;cursor:pointer}
+.message-time{font-size:7px;color:var(--muted);margin-top:5px;text-align:right}
+.bubble.assistant .message-time{text-align:left}
+.loading-dots{display:flex;gap:4px;align-items:center;height:20px}
+.loading-dots i{width:5px;height:5px;border-radius:50%;background:var(--cyan);animation:bounce .8s infinite alternate}
+.loading-dots i:nth-child(2){animation-delay:.15s}.loading-dots i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{to{transform:translateY(-4px);opacity:.45}}
+.composer-wrap{border-top:1px solid var(--line);padding:11px 13px;background:#fff}
+.mode-panel{display:none}.mode-panel.active{display:block}
+.composer{display:flex;gap:8px;align-items:flex-end}
+.composer textarea{flex:1;min-height:54px;max-height:120px;resize:vertical;border:1px solid #d7e4ec;border-radius:10px;padding:9px 10px;font:inherit;font-size:10px;line-height:1.6;color:var(--navy);background:#f9fcfd}
+.composer textarea:focus{outline:none;border-color:var(--cyan);background:#fff;box-shadow:0 0 0 3px rgba(90,168,196,.09)}
+.send-btn{border:none;border-radius:9px;background:linear-gradient(135deg,var(--cyan),var(--blue));color:#fff;padding:10px 14px;font:inherit;font-size:10px;font-weight:700;cursor:pointer;height:39px}
+.send-btn:disabled{opacity:.5;cursor:wait}
+.composer-hint{font-size:8px;color:var(--muted);margin-top:6px}
+.upload-box{border:1px dashed #cfdeE7;border-radius:10px;padding:12px;text-align:center;margin-bottom:8px;background:#f9fcfd}
+.upload-box input{display:none}
+.upload-preview{max-width:130px;max-height:90px;border-radius:8px;margin:8px auto 0;display:block}
+.voice-stage{display:flex;align-items:center;gap:13px;margin-bottom:8px}
+.record-btn{width:55px;height:55px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--cyan),var(--blue));color:#fff;cursor:pointer;font:inherit;font-size:10px;font-weight:700;box-shadow:0 7px 16px rgba(61,122,154,.18)}
+.record-btn.recording{background:#b75a5a;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.voice-copy strong{display:block;font-size:10px;color:var(--navy);margin-bottom:3px}.voice-copy span{font-size:8px;color:var(--muted)}
+.sidebar{display:flex;flex-direction:column;gap:10px;min-width:0}
+.side-card{padding:13px}
+.side-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+.side-title{font-size:11px;font-weight:730;color:var(--navy)}
+.side-tag{font-size:8px;color:var(--blue);background:#eef7fb;border-radius:999px;padding:3px 7px}
+.context-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.context-item{background:#f7fafd;border-radius:8px;padding:7px 4px;text-align:center}
+.context-value{font-size:14px;font-weight:740;color:var(--blue)}
+.context-label{font-size:7px;color:var(--muted);margin-top:2px}
+.context-note{font-size:8px;line-height:1.55;color:var(--muted);background:#f7fafd;border-radius:8px;padding:7px;margin-top:7px}
+.quick-list{display:flex;flex-direction:column;gap:5px}
+.quick-q{border:1px solid #e0eaf0;background:#f9fcfd;color:var(--blue);border-radius:8px;padding:7px 8px;text-align:left;font:inherit;font-size:8px;cursor:pointer}
+.quick-q:hover{background:#eef7fb;border-color:rgba(90,168,196,.35)}
+.safety-copy{font-size:8px;line-height:1.65;color:var(--muted)}
+.safety-copy strong{color:#a65454}
+.manual-btn{width:100%;border:1px solid #d7e4ec;background:#fff;color:var(--blue);border-radius:8px;padding:8px;font:inherit;font-size:9px;font-weight:650;cursor:pointer;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(10px);background:rgba(35,59,77,.95);color:#fff;border-radius:9px;padding:8px 12px;font-size:9px;z-index:100;opacity:0;pointer-events:none;transition:.2s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:900px){.consult-layout{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr}.sidebar .side-card:first-child{grid-column:span 2}.chat-panel{min-height:620px}}
+@media(max-width:600px){body{padding:13px;padding-bottom:150px}.page-title{font-size:23px}.sidebar{grid-template-columns:1fr}.sidebar .side-card:first-child{grid-column:auto}.chat-messages{max-height:430px}.bubble{max-width:90%}}
+</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/blue-white-theme.css') }}">
+</head>
+<body>
+<div class="consult-shell">
+    <header class="page-head">
+        <div>
+            <div class="eyebrow">FAMILY SUPPORT CONSULTATION</div>
+            <h1 class="page-title">家庭支持咨询</h1>
+            <p class="page-subtitle">结合家庭训练数据与家长智库，提供可执行的初步建议，并帮助你找到相关知识或提交人工留言。</p>
+        </div>
+        <div class="privacy-note">咨询默认在本机完成。图片仅用于本机预览，不会自动上传；请避免提交孩子姓名、学校等敏感信息。</div>
+    </header>
+
+    <div class="consult-layout">
+        <main class="panel chat-panel">
+            <div class="chat-head">
+                <div class="assistant-title">
+                    <div class="assistant-avatar">FG</div>
+                    <div><strong>FocusGuard 家庭支持助手</strong><span>知识库 + 训练数据 + 安全分级</span></div>
+                </div>
+                <div class="head-actions"><button class="icon-btn" id="clearChatBtn">清空对话</button></div>
+            </div>
+            <div class="modes">
+                <button class="mode-btn active" data-mode="text">文字咨询</button>
+                <button class="mode-btn" data-mode="image">图片描述</button>
+                <button class="mode-btn" data-mode="voice">语音输入</button>
+            </div>
+            <div class="chat-messages" id="chatMessages"></div>
+
+            <div class="composer-wrap">
+                <div class="mode-panel active" id="textMode">
+                    <div class="composer">
+                        <textarea id="chatInput" placeholder="描述孩子近期最困扰你的一个具体场景…"></textarea>
+                        <button class="send-btn" id="sendTextBtn">发送咨询</button>
+                    </div>
+                    <div class="composer-hint">按 Enter 发送，Shift + Enter 换行</div>
+                </div>
+
+                <div class="mode-panel" id="imageMode">
+                    <div class="upload-box">
+                        <input type="file" id="imageUpload" accept="image/*">
+                        <button class="icon-btn" id="chooseImageBtn">选择图片</button>
+                        <div id="imagePreview"></div>
+                    </div>
+                    <div class="composer">
+                        <textarea id="imageDescription" placeholder="补充希望咨询的内容，例如：这是孩子连续三天的作业记录，我想了解如何调整…"></textarea>
+                        <button class="send-btn" id="sendImageBtn">发送描述</button>
+                    </div>
+                    <div class="composer-hint">图片只在当前浏览器预览，咨询引擎接收的是你填写的文字描述。</div>
+                </div>
+
+                <div class="mode-panel" id="voiceMode">
+                    <div class="voice-stage">
+                        <button class="record-btn" id="recordBtn">开始录音</button>
+                        <div class="voice-copy"><strong id="recordTitle">语音转文字</strong><span id="recordStatus">使用浏览器语音识别，识别后可编辑再发送</span></div>
+                    </div>
+                    <div class="composer">
+                        <textarea id="voiceInput" placeholder="识别结果会显示在这里，可以修改后发送"></textarea>
+                        <button class="send-btn" id="sendVoiceBtn">发送咨询</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <aside class="sidebar">
+            <section class="panel side-card">
+                <div class="side-head"><span class="side-title">咨询前摘要</span><span class="side-tag">真实训练数据</span></div>
+                <div class="context-grid">
+                    <div class="context-item"><div class="context-value" id="ctxSessions">--</div><div class="context-label">近30天训练</div></div>
+                    <div class="context-item"><div class="context-value" id="ctxAverage">--</div><div class="context-label">平均得分</div></div>
+                    <div class="context-item"><div class="context-value" id="ctxWeak">--</div><div class="context-label">优先方向</div></div>
+                </div>
+                <div class="context-note" id="contextNote">正在读取训练数据…</div>
+            </section>
+
+            <section class="panel side-card">
+                <div class="side-head"><span class="side-title">常见咨询主题</span><span class="side-tag">快速开始</span></div>
+                <div class="quick-list">
+                    <button class="quick-q" data-question="孩子上课总是走神，应该先从课堂、家庭还是训练开始调整？">上课走神与分心</button>
+                    <button class="quick-q" data-question="孩子每天写作业都要拖延很久，怎样降低启动难度？">作业拖延与启动</button>
+                    <button class="quick-q" data-question="孩子情绪爆发时，家长怎样先保证安全再沟通？">情绪爆发与冲突</button>
+                    <button class="quick-q" data-question="怎样和老师沟通课堂支持，并形成可执行的家校计划？">学校支持与家校沟通</button>
+                    <button class="quick-q" data-question="孩子睡眠不规律，怎样观察它对注意力的影响？">睡眠与注意力</button>
+                    <button class="quick-q" data-question="关于ADHD药物和诊断，家长应该向专业人员确认哪些问题？">药物与诊断</button>
+                </div>
+            </section>
+
+            <section class="panel side-card">
+                <div class="side-head"><span class="side-title">安全与边界</span><span class="side-tag">重要提示</span></div>
+                <div class="safety-copy">本助手提供家庭教育参考，不进行诊断或处方。若出现<strong>自伤、伤人、呼吸困难、抽搐或意识异常</strong>，请立即联系当地急救或专业医疗机构。</div>
+                <button class="manual-btn" id="manualReferralBtn">将最近问题提交人工留言</button>
+            </section>
+        </aside>
+    </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const GAME_NAMES={schulte:'视觉专注',anti:'抑制控制',exec:'执行切换'};
+const state={
+    mode:'text',
+    messages:loadMessages(),
+    imageData:null,
+    recognition:null,
+    recording:false,
+    busy:false,
+    lastQuestion:''
+};
+
+function loadMessages(){
+    try{
+        const saved=JSON.parse(localStorage.getItem('focusguard_consult_messages_v2')||'[]');
+        return Array.isArray(saved)?saved:[];
+    }catch(error){return[]}
+}
+function saveMessages(){
+    localStorage.setItem('focusguard_consult_messages_v2',JSON.stringify(state.messages.slice(-40)));
+}
+function nowTime(){return new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});}
+function escapeHtml(value){const div=document.createElement('div');div.textContent=value==null?'':String(value);return div.innerHTML;}
+function showToast(text){
+    const toast=document.getElementById('toast');
+    toast.textContent=text;toast.classList.add('show');
+    setTimeout(()=>toast.classList.remove('show'),1800);
+}
+
+function renderMessages(){
+    const container=document.getElementById('chatMessages');
+    const messages=state.messages.length?state.messages:[{
+        role:'assistant',title:'可以从一个具体场景开始',
+        text:'告诉我最近最困扰你的一个场景，例如“写作业十分钟就起身”“一说关手机就爆发冲突”。我会结合训练数据和知识库给出可执行的下一步。',
+        actions:['描述发生了什么、持续多久','说明已经尝试过的方法','一次聚焦一个最优先问题'],
+        related:[],time:nowTime()
+    }];
+    container.innerHTML=messages.map(message=>{
+        if(message.role==='user'){
+            return `<div class="message-row user"><div class="bubble user">${escapeHtml(message.text).replace(/\n/g,'<br>')}<div class="message-time">${message.time||''}</div></div></div>`;
+        }
+        const actions=message.actions?.length?`<ul class="assistant-actions">${message.actions.map(item=>`<li>${escapeHtml(item)}</li>`).join('')}</ul>`:'';
+        const related=message.related?.length?`<div class="related-list">${message.related.map(item=>`<button class="related-link" data-article="${item.id}">${escapeHtml(item.title)}</button>`).join('')}</div>`:'';
+        const context=message.context?`<div class="assistant-context">${escapeHtml(message.context)}</div>`:'';
+        return `<div class="message-row"><div class="bubble assistant ${message.risk_level==='urgent'?'urgent':''}">
+            <div class="assistant-heading">${escapeHtml(message.title||'家庭支持建议')}</div>
+            <div>${escapeHtml(message.text).replace(/\n/g,'<br>')}</div>${context}${actions}${related}
+            <div class="message-time">${message.time||''}</div>
+        </div></div>`;
+    }).join('');
+    container.scrollTop=container.scrollHeight;
+    container.querySelectorAll('[data-article]').forEach(button=>button.onclick=()=>openRoute('/knowledge?article='+encodeURIComponent(button.dataset.article)));
+}
+
+function addMessage(message){
+    state.messages.push({...message,time:nowTime()});
+    saveMessages();renderMessages();
+}
+function addLoading(){
+    const container=document.getElementById('chatMessages');
+    const row=document.createElement('div');
+    row.className='message-row';row.id='consultLoading';
+    row.innerHTML='<div class="bubble assistant"><div class="loading-dots"><i></i><i></i><i></i></div></div>';
+    container.appendChild(row);container.scrollTop=container.scrollHeight;
+}
+function removeLoading(){document.getElementById('consultLoading')?.remove();}
+function openRoute(route){
+    if(window.parent&&typeof window.parent.navigate==='function')window.parent.navigate(null,route);
+    else window.location.href=route;
+}
+
+async function askAdvisor(message){
+    if(state.busy||!message.trim())return;
+    state.busy=true;state.lastQuestion=message.trim();
+    addMessage({role:'user',text:message.trim()});
+    addLoading();
+    try{
+        const response=await fetch('/api/consult/advisor',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({message:message.trim()})
+        });
+        const data=await response.json();
+        if(!data.success)throw new Error(data.error||'咨询建议加载失败');
+        addMessage({
+            role:'assistant',title:data.title,text:data.reply,actions:data.actions,
+            related:data.related_articles,context:data.context,risk_level:data.risk_level
+        });
+    }catch(error){
+        addMessage({
+            role:'assistant',title:'暂时无法获取个性化建议',
+            text:'请先回顾具体场景并记录问题的频率与功能影响。若情况紧急，请直接联系当地专业机构。',
+            actions:['补充孩子年龄与问题发生场景','记录最近一次冲突前后的变化','必要时提交人工留言'],
+            related:[],risk_level:'normal'
+        });
+    }finally{
+        removeLoading();state.busy=false;
+        document.querySelectorAll('.send-btn').forEach(button=>button.disabled=false);
+    }
+}
+
+function sendText(){
+    const input=document.getElementById('chatInput');
+    const value=input.value.trim();
+    if(!value)return;
+    input.value='';
+    askAdvisor(value);
+}
+function switchMode(mode){
+    state.mode=mode;
+    document.querySelectorAll('.mode-btn').forEach(button=>button.classList.toggle('active',button.dataset.mode===mode));
+    document.querySelectorAll('.mode-panel').forEach(panel=>panel.classList.remove('active'));
+    document.getElementById(mode+'Mode').classList.add('active');
+}
+function loadContext(){
+    fetch('/api/statistics/dashboard',{cache:'no-store'}).then(response=>response.json()).then(data=>{
+        if(!data.success)throw new Error();
+        const records=data.records||[];
+        const cutoff=new Date();cutoff.setDate(cutoff.getDate()-29);cutoff.setHours(0,0,0,0);
+        const recent=records.filter(record=>{
+            const date=new Date(String(record.date)+'T00:00:00');return date>=cutoff;
+        });
+        const scores=recent.map(record=>Number(record.score||0));
+        const avg=scores.length?Math.round(scores.reduce((sum,score)=>sum+score,0)/scores.length):0;
+        const typeScores={};
+        recent.forEach(record=>{(typeScores[record.scene_type]||(typeScores[record.scene_type]=[])).push(Number(record.score||0));});
+        const weak=Object.entries(typeScores).sort((a,b)=>(a[1].reduce((x,y)=>x+y,0)/a[1].length)-(b[1].reduce((x,y)=>x+y,0)/b[1].length))[0];
+        document.getElementById('ctxSessions').textContent=recent.length;
+        document.getElementById('ctxAverage').textContent=avg||'--';
+        document.getElementById('ctxWeak').textContent=weak?GAME_NAMES[weak[0]]||'综合':'--';
+        document.getElementById('contextNote').textContent=recent.length
+            ?`近30天共${recent.length}次训练。咨询建议会优先关注${weak?GAME_NAMES[weak[0]]:'能力均衡'}，但不以单次数据评价孩子。`
+            :'暂无近期训练数据，仍可基于具体家庭场景进行咨询。';
+    }).catch(()=>{document.getElementById('contextNote').textContent='训练摘要暂时无法读取，不影响文字咨询。';});
+}
+function previewImage(event){
+    const file=event.target.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+        state.imageData=reader.result;
+        document.getElementById('imagePreview').innerHTML=`<img class="upload-preview" src="${reader.result}" alt="本地图片预览"><div class="composer-hint">${escapeHtml(file.name)}</div>`;
+    };
+    reader.readAsDataURL(file);
+}
+function sendImageDescription(){
+    const description=document.getElementById('imageDescription').value.trim();
+    if(!state.imageData&&!description){showToast('请选择图片或填写文字描述');return;}
+    const text=description||'我想咨询一份与孩子学习或行为记录相关的图片内容。';
+    askAdvisor('我正在查看一份本地图片。'+text);
+}
+
+function startRecording(){
+    const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SpeechRecognition){showToast('当前浏览器不支持语音识别');return;}
+    state.recognition=new SpeechRecognition();
+    state.recognition.lang='zh-CN';state.recognition.interimResults=false;
+    state.recognition.onstart=()=>{state.recording=true;document.getElementById('recordBtn').classList.add('recording');document.getElementById('recordBtn').textContent='停止';document.getElementById('recordStatus').textContent='正在识别，请说话…';};
+    state.recognition.onresult=event=>{document.getElementById('voiceInput').value=event.results[0][0].transcript;};
+    state.recognition.onerror=()=>{showToast('语音识别失败，请重试或使用文字输入');};
+    state.recognition.onend=()=>{state.recording=false;document.getElementById('recordBtn').classList.remove('recording');document.getElementById('recordBtn').textContent='开始录音';document.getElementById('recordStatus').textContent='识别结束，可以修改后发送';};
+    state.recognition.start();
+}
+function toggleRecording(){
+    if(state.recording&&state.recognition){state.recognition.stop();return;}
+    startRecording();
+}
+
+async function submitManualReferral(){
+    if(!state.lastQuestion){showToast('请先提出一个问题');return;}
+    try{
+        const response=await fetch('/api/send-message',{
+            method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({content:'家庭咨询留言：'+state.lastQuestion})
+        });
+        const data=await response.json();
+        if(!data.success)throw new Error(data.error||'提交失败');
+        showToast('已提交人工留言');
+    }catch(error){showToast('人工留言提交失败：'+error.message);}
+}
+
+document.querySelectorAll('.mode-btn').forEach(button=>button.onclick=()=>switchMode(button.dataset.mode));
+document.getElementById('sendTextBtn').onclick=sendText;
+document.getElementById('chatInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendText();}});
+document.getElementById('chooseImageBtn').onclick=()=>document.getElementById('imageUpload').click();
+document.getElementById('imageUpload').onchange=previewImage;
+document.getElementById('sendImageBtn').onclick=sendImageDescription;
+document.getElementById('recordBtn').onclick=toggleRecording;
+document.getElementById('sendVoiceBtn').onclick=()=>askAdvisor(document.getElementById('voiceInput').value.trim());
+document.querySelectorAll('.quick-q').forEach(button=>button.onclick=()=>{switchMode('text');document.getElementById('chatInput').value=button.dataset.question;sendText();});
+document.getElementById('manualReferralBtn').onclick=submitManualReferral;
+document.getElementById('clearChatBtn').onclick=()=>{state.messages=[];saveMessages();renderMessages();showToast('对话已清空');};
+renderMessages();
+loadContext();
+</script>
+</body>
+</html>

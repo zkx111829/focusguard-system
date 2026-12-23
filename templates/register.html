@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusGuard · 注册账号</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+<main class="auth-shell register-mode">
+    <section class="brand-panel">
+        <div class="brand-top">
+            <div class="logo-mark">FG</div>
+            <div class="brand-name">FocusGuard<small>ATTENTION TRAINING</small></div>
+        </div>
+
+        <div class="brand-content">
+            <div class="brand-eyebrow">START YOUR JOURNEY</div>
+            <h1 class="brand-title">建立第一份<br><span>专注成长档案</span></h1>
+            <p class="brand-desc">注册后即可获得个性化训练计划、能力评估、训练日历与可视化成长报告。数据仅用于训练反馈和家庭协作。</p>
+            <div class="brand-features">
+                <div class="brand-feature">
+                    <div class="brand-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></div>
+                    <strong>隐私保护</strong><span>儿童训练数据独立管理</span>
+                </div>
+                <div class="brand-feature">
+                    <div class="brand-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16 9 11l4 3 7-8"/><path d="M15 6h5v5"/></svg></div>
+                    <strong>能力追踪</strong><span>持续记录训练与成长趋势</span>
+                </div>
+                <div class="brand-feature">
+                    <div class="brand-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6l1 2h3v16H5V5h3z"/><path d="M9 11h6M9 15h4"/></svg></div>
+                    <strong>个性化支持</strong><span>根据表现推荐训练重点</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="focus-preview">
+            <div class="focus-ring" style="--focus-progress:320deg"><strong>3</strong></div>
+            <div class="focus-preview-copy"><strong>三步建立训练档案</strong><span>账户信息、孩子档案、完成注册</span></div>
+        </div>
+
+        <div class="brand-footer">
+            <span class="privacy-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>信息加密与隐私保护</span>
+            <span>FocusGuard v2.0</span>
+        </div>
+    </section>
+
+    <section class="form-panel">
+        <div class="auth-form-wrap">
+            <header class="form-header">
+                <div class="form-kicker">CREATE ACCOUNT</div>
+                <h2 class="form-title">创建新账号</h2>
+                <p class="form-subtitle">先完成账号信息，再建立孩子的基础训练档案。</p>
+            </header>
+
+            <div class="step-bar">
+                <div class="step active" id="step1-ind"><div class="num">1</div><span>账户信息</span></div>
+                <div class="step-line active" id="line1"></div>
+                <div class="step" id="step2-ind"><div class="num">2</div><span>孩子档案</span></div>
+                <div class="step-line" id="line2"></div>
+                <div class="step" id="step3-ind"><div class="num">3</div><span>完成</span></div>
+            </div>
+
+            <div class="error" id="errBox"></div>
+            <div class="success" id="successBox" style="display:none"></div>
+
+            <div class="step-pane active" id="step1">
+                <div class="field">
+                    <label for="username">用户名</label>
+                    <input id="username" maxlength="20" autocomplete="username" placeholder="4-20 位字母或数字">
+                    <div class="hint">登录凭证，<b>请牢记</b></div>
+                </div>
+                <div class="field row">
+                    <div>
+                        <label for="password">密码</label>
+                        <input id="password" type="password" autocomplete="new-password" placeholder="至少 6 位" oninput="checkStrength(this.value)">
+                        <div class="strength" id="strength"><span></span><span></span><span></span></div>
+                    </div>
+                    <div>
+                        <label for="password2">确认密码</label>
+                        <input id="password2" type="password" autocomplete="new-password" placeholder="再次输入密码">
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="role">注册身份</label>
+                    <select id="role">
+                        <option value="parent">家长端：管理孩子训练</option>
+                        <option value="child">学生端：自己训练</option>
+                    </select>
+                </div>
+                <button class="btn-primary" onclick="goStep(2)">下一步 · 孩子信息</button>
+            </div>
+
+            <div class="step-pane" id="step2">
+                <div class="field row">
+                    <div>
+                        <label for="child_name">孩子名字</label>
+                        <input id="child_name" placeholder="请输入名字" value="宝贝">
+                    </div>
+                    <div>
+                        <label for="child_age">年龄</label>
+                        <input id="child_age" type="number" min="3" max="18" value="7">
+                    </div>
+                </div>
+                <div class="field row">
+                    <div>
+                        <label for="child_gender">性别</label>
+                        <select id="child_gender"><option value="男">男</option><option value="女">女</option></select>
+                    </div>
+                    <div>
+                        <label for="child_grade">年级（选填）</label>
+                        <input id="child_grade" placeholder="例如：三年级">
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="symptom">主要困扰（选填，用于推荐训练）</label>
+                    <select id="symptom">
+                        <option value="">暂不填写</option>
+                        <option value="注意力不集中">注意力不集中 / 分心</option>
+                        <option value="多动冲动">多动 / 坐不住</option>
+                        <option value="学习困难">学习困难 / 作业拖延</option>
+                        <option value="执行功能弱">执行功能弱 / 忘性大</option>
+                        <option value="情绪管理">情绪管理 / 冲动控制</option>
+                    </select>
+                </div>
+                <button class="btn-primary" onclick="submitRegister()">创建账号</button>
+                <button class="btn-secondary" onclick="goStep(1)">返回上一步</button>
+            </div>
+
+            <div class="step-pane" id="step3">
+                <div class="success-panel">
+                    <div class="success-check">✓</div>
+                    <div class="success-title">注册成功</div>
+                    <div class="success-copy">欢迎加入 FocusGuard。<br>您的专注训练档案已经建立，可以开始第一份个性化训练计划。</div>
+                </div>
+                <button class="btn-primary" id="goLoginBtn" disabled>正在跳转...</button>
+            </div>
+
+            <div class="agree">注册即表示您同意《用户协议》和《隐私政策》<br>我们严格保护您和孩子的个人训练信息</div>
+        </div>
+    </section>
+</main>
+
+<footer class="page-footer">© FocusGuard v2.0 · 返回 <a href="/login">登录</a> · 保护儿童隐私</footer>
+
+<script>
+function showErr(message){const box=document.getElementById('errBox');box.innerText=message;box.style.display='block';}
+function hideErr(){document.getElementById('errBox').style.display='none';}
+function checkStrength(password){
+    const strength=document.getElementById('strength');
+    let score=0;
+    if(password.length>=6)score++;
+    if(/[A-Za-z]/.test(password)&&/[0-9]/.test(password))score++;
+    if(password.length>=10||/[^A-Za-z0-9]/.test(password))score++;
+    strength.className='strength s'+score;
+}
+function goStep(step){
+    hideErr();
+    if(step===2){
+        const username=document.getElementById('username').value.trim();
+        const password=document.getElementById('password').value;
+        const password2=document.getElementById('password2').value;
+        if(!username||username.length<4){showErr('用户名至少需要 4 位');return;}
+        if(!password||password.length<6){showErr('密码至少需要 6 位');return;}
+        if(password!==password2){showErr('两次输入的密码不一致');return;}
+    }
+    document.querySelectorAll('.step-pane').forEach(pane=>pane.classList.remove('active'));
+    document.getElementById('step'+step).classList.add('active');
+    for(let index=1;index<=3;index++){
+        const indicator=document.getElementById('step'+index+'-ind');
+        indicator.classList.remove('active','done');
+        if(index<step)indicator.classList.add('done');
+        else if(index===step)indicator.classList.add('active');
+    }
+    if(step>=2)document.getElementById('line1').classList.add('active');
+    if(step>=3)document.getElementById('line2').classList.add('active');
+}
+async function submitRegister(){
+    hideErr();
+    const data={
+        username:document.getElementById('username').value.trim(),
+        password:document.getElementById('password').value,
+        child_name:document.getElementById('child_name').value.trim()||'宝贝',
+        child_age:parseInt(document.getElementById('child_age').value)||7,
+        gender:document.getElementById('child_gender').value,
+        grade:document.getElementById('child_grade').value.trim(),
+        symptom:document.getElementById('symptom').value,
+        role:document.getElementById('role').value
+    };
+    try{
+        const response=await fetch('/api/register',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(data)
+        });
+        const result=await response.json();
+        if(result.success){
+            goStep(3);
+            const button=document.getElementById('goLoginBtn');
+            button.disabled=false;
+            button.innerText='立即登录';
+            button.onclick=()=>{
+                localStorage.setItem('focusguard_user',JSON.stringify({...(result.user||{}),role:data.role}));
+                window.location.href='/login';
+            };
+        }else{
+            showErr(result.error||'注册失败，请稍后再试');
+        }
+    }catch(error){
+        showErr('网络异常，请检查连接后重试');
+    }
+}
+document.getElementById('password2').addEventListener('keydown',event=>{if(event.key==='Enter')submitRegister();});
+</script>
+</body>
+</html>

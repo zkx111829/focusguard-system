@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusGuard · 家长端</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;font-family:-apple-system,'Segoe UI','PingFang SC','Helvetica Neue',sans-serif;background:#f7fafd;color:#2d5a7a;overflow:hidden}
+
+.layout{display:flex;height:100%}
+
+.sidebar{
+    width:240px;flex-shrink:0;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 800' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='lsb2' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23eaf4fb'/%3E%3Cstop offset='40%25' stop-color='%23dcecf6'/%3E%3Cstop offset='100%25' stop-color='%23f0f6fb'/%3E%3C/linearGradient%3E%3Cpattern id='ldots2' x='0' y='0' width='22' height='22' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='3' cy='3' r='1' fill='%233d7a9a' opacity='0.07'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='240' height='800' fill='url(%23lsb2)'/%3E%3Crect width='240' height='800' fill='url(%23ldots2)'/%3E%3Cg fill='none' stroke='%233d7a9a' stroke-width='0.8' opacity='0.12'%3E%3Cpath d='M0 140 Q50 125 100 140 T200 140 T280 140'/%3E%3Cpath d='M0 340 Q50 325 100 340 T200 340 T280 340'/%3E%3Cpath d='M0 540 Q50 525 100 540 T200 540 T280 540'/%3E%3Cpath d='M0 740 Q50 725 100 740 T200 740 T280 740'/%3E%3C/g%3E%3Cg fill='none' stroke='%235aa8c4' stroke-width='0.6' opacity='0.15'%3E%3Cpath d='M20 220 l10 0 M25 215 l0 10'/%3E%3Cpath d='M210 420 l10 0 M215 415 l0 10'/%3E%3Cpath d='M50 620 l10 0 M55 615 l0 10'/%3E%3Cpath d='M215 760 l10 0 M220 755 l0 10'/%3E%3C/g%3E%3Cg fill='%23b8d8e8' opacity='0.3'%3E%3Ccircle cx='35' cy='80' r='12'/%3E%3Ccircle cx='205' cy='280' r='10'/%3E%3Ccircle cx='55' cy='480' r='14'/%3E%3Ccircle cx='200' cy='680' r='8'/%3E%3C/g%3E%3C/svg%3E") center/cover no-repeat;
+    display:flex;flex-direction:column;padding:24px 0;
+    box-shadow:2px 0 16px rgba(61,122,154,.08);
+    position:relative;z-index:10;border-right:1px solid rgba(61,122,154,.08);
+}
+.sidebar::before{
+    content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+    background:linear-gradient(180deg,rgba(48,88,112,.38) 0%,rgba(53,96,120,.31) 55%,rgba(61,122,154,.25) 100%);
+}
+.sidebar::after{
+    content:'';position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;
+    background:linear-gradient(180deg,rgba(123,196,164,.08) 0%,transparent 30%,transparent 70%,rgba(123,196,164,.06) 100%);
+}
+
+.brand{text-align:center;margin-bottom:24px;padding:0 20px;position:relative;z-index:1}
+.brand-logo{
+    width:52px;height:52px;margin:0 auto 10px;border-radius:16px;
+    background:rgba(255,255,255,.15);
+    display:flex;align-items:center;justify-content:center;font-size:26px;
+    border:1px solid rgba(255,255,255,.12);
+}
+.brand-name{font-size:18px;font-weight:600;color:#fff;letter-spacing:3px}
+.brand-tag{font-size:11px;color:rgba(255,255,255,.72);letter-spacing:2px;margin-top:4px}
+
+.user-area{
+    margin:0 20px 16px;padding:14px 16px;border-radius:16px;
+    background:rgba(255,255,255,.1);
+    display:flex;align-items:center;gap:12px;
+    position:relative;z-index:1;border:1px solid rgba(255,255,255,.08);
+}
+.user-avatar{
+    width:42px;height:42px;border-radius:50%;
+    background:linear-gradient(135deg,#5aa8c4,#3d7a9a);
+    display:flex;align-items:center;justify-content:center;font-size:20px;
+}
+.user-info{flex:1;min-width:0}
+.user-name{font-size:14px;color:#fff;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-meta{font-size:11px;color:rgba(255,255,255,.7);margin-top:2px}
+
+.children-list{
+    margin:0 20px 16px;padding:12px;border-radius:14px;
+    background:rgba(255,255,255,.08);
+    position:relative;z-index:1;border:1px solid rgba(255,255,255,.06);
+}
+.children-title{font-size:11px;color:rgba(255,255,255,.66);letter-spacing:2px;margin-bottom:8px;padding:0 4px;text-transform:uppercase}
+.child-item{
+    padding:10px;border-radius:10px;background:rgba(255,255,255,.06);
+    margin-bottom:6px;cursor:pointer;display:flex;align-items:center;gap:10px;
+    font-size:13px;color:rgba(255,255,255,.85);transition:all .2s;
+}
+.child-item:hover{background:rgba(255,255,255,.12)}
+.child-item.active{background:rgba(255,255,255,.18);color:#fff}
+.child-item .ci{font-size:16px}
+.child-item .cn{flex:1}
+.child-item .cage{font-size:11px;color:rgba(255,255,255,.62)}
+.child-link-state{font-size:7px;color:rgba(255,255,255,.55);background:rgba(255,255,255,.1);border-radius:999px;padding:2px 5px}
+.child-link-state.linked{color:#dff5e9;background:rgba(93,162,127,.32)}
+.child-item{position:relative}
+.child-edit{border:none;background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);width:22px;height:22px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.child-edit:hover{background:rgba(255,255,255,.2);color:#fff}
+.child-empty{padding:8px 4px;font-size:10px;line-height:1.5;color:rgba(255,255,255,.62)}
+.add-child{
+    padding:8px;text-align:center;border-radius:8px;cursor:pointer;
+    font-size:11px;color:rgba(255,255,255,.66);letter-spacing:1px;
+    border:1px dashed rgba(255,255,255,.2);margin-top:6px;
+}
+.add-child:hover{color:rgba(255,255,255,.8);border-color:rgba(255,255,255,.35)}
+
+.menu{flex:1;overflow-y:auto;padding:0 12px;position:relative;z-index:1}
+.menu-title{
+    font-size:10px;color:rgba(255,255,255,.64);letter-spacing:3px;
+    padding:16px 12px 8px;text-transform:uppercase;font-weight:500;
+}
+.menu-item{
+    display:flex;align-items:center;gap:12px;
+    padding:11px 14px;border-radius:12px;cursor:pointer;
+    color:rgba(255,255,255,.9);font-size:13px;font-weight:500;
+    transition:all .2s;text-decoration:none;margin-bottom:3px;border:1px solid transparent;
+}
+.menu-item:hover{background:rgba(255,255,255,.08);color:#fff}
+.menu-item.active{
+    background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.16);
+    box-shadow:0 2px 8px rgba(0,0,0,.1);
+}
+.menu-item .mi{width:20px;height:20px;opacity:.9;font-size:15px;line-height:1}
+
+.menu-footer{padding:16px 12px;margin-top:auto;border-top:1px solid rgba(255,255,255,.08);position:relative;z-index:1}
+.logout-btn{
+    display:flex;align-items:center;gap:10px;
+    width:100%;padding:10px 14px;border-radius:10px;
+    background:rgba(255,255,255,.06);border:none;
+    color:rgba(255,255,255,.74);font-size:12px;cursor:pointer;
+    transition:all .2s;
+}
+.logout-btn:hover{background:rgba(239,138,138,.18);color:#fff}
+.child-modal{position:fixed;inset:0;z-index:12000;background:rgba(28,48,64,.45);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:20px}
+.child-modal.show{display:flex}
+.child-dialog{width:min(500px,94vw);max-height:88vh;overflow:auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 24px 70px rgba(26,51,69,.24);color:#243f56;font-family:-apple-system,'Segoe UI','PingFang SC',sans-serif}
+.child-dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.child-dialog-title{font-size:17px;font-weight:750;color:#243f56}
+.child-dialog-sub{font-size:9px;color:rgba(45,90,122,.56);margin-top:3px}
+.child-close{width:28px;height:28px;border:none;border-radius:50%;background:#eef5f9;color:#3d7a9a;cursor:pointer}
+.child-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.child-field{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.child-field.full{grid-column:1/-1}
+.child-field label{font-size:8px;color:rgba(45,90,122,.58);font-weight:650}
+.child-field input,.child-field select,.child-field textarea{border:1px solid #d7e4ec;border-radius:8px;padding:8px 9px;font:inherit;font-size:10px;color:#243f56;background:#f9fcfd}
+.child-field textarea{min-height:58px;resize:vertical}
+.child-field input:focus,.child-field select:focus,.child-field textarea:focus{outline:none;border-color:#5aa8c4;background:#fff;box-shadow:0 0 0 3px rgba(90,168,196,.09)}
+.child-error{display:none;background:#fff1f1;color:#a64d4d;border-radius:8px;padding:8px;font-size:9px;margin-bottom:8px}
+.child-form-actions{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+.child-form-actions-right{display:flex;gap:7px}
+.child-btn{border:1px solid #d7e4ec;background:#fff;color:#3d7a9a;border-radius:8px;padding:8px 11px;font:inherit;font-size:9px;cursor:pointer}
+.child-btn.primary{background:linear-gradient(135deg,#5aa8c4,#3d7a9a);color:#fff;border-color:transparent}
+.child-btn.danger{color:#a64d4d;border-color:#ead5d5}
+
+.main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+
+.topbar{
+    height:56px;flex-shrink:0;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 28px;border-bottom:1px solid rgba(61,122,154,.08);
+}
+.page-title{font-size:14px;color:#2d5a7a;font-weight:600;letter-spacing:.5px}
+.topbar-right{display:flex;align-items:center;gap:12px;font-size:12px;color:rgba(61,122,154,.6)}
+
+.content-wrap{flex:1;position:relative;overflow:auto}
+.content-wrap iframe{width:100%;min-height:100%;border:none;display:none;background:transparent}
+
+.start-screen{
+    padding:20px 24px 26px;max-width:1160px;margin:0 auto;
+}
+.start-title{font-size:20px;font-weight:600;color:#2d5a7a;margin-bottom:4px}
+.start-sub{font-size:12px;color:rgba(61,122,154,.6);margin-bottom:15px}
+
+.stats-bar{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:15px;
+}
+.stat-chip{
+    background:rgba(255,255,255,.85);backdrop-filter:blur(10px);
+    border-radius:13px;padding:11px;text-align:center;
+    border:1px solid rgba(58,96,72,.08);
+}
+.stat-num{font-size:24px;font-weight:600;color:#3d7a9a}
+.stat-label{font-size:11px;color:rgba(61,122,154,.6);margin-top:2px}
+
+.welcome-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.wc{
+    background:#fff;border-radius:16px;padding:17px 16px;cursor:pointer;
+    border:1px solid rgba(93,168,196,.12);transition:all .25s;text-align:left;
+    position:relative;overflow:hidden;
+}
+.wc::before{
+    content:'';position:absolute;top:0;left:0;width:100%;height:3px;
+    background:linear-gradient(90deg,#5da8c4,#7bc4a4);opacity:.8;
+}
+.wc:hover{transform:translateY(-3px);box-shadow:0 8px 28px rgba(93,168,196,.15);border-color:rgba(93,168,196,.25)}
+.wc-icon{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#eaf4fb,#e0f0f7);display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:10px}
+.wc-name{font-size:15px;color:#2d5a7a;font-weight:600;margin-bottom:4px}
+.wc-desc{font-size:11px;color:rgba(61,122,154,.6);line-height:1.5}
+
+@media(max-width:768px){
+    .sidebar{width:170px;padding:16px 0}
+    .brand-name,.brand-tag,.user-info,.menu-title{display:none}
+    .children-list{margin:0 7px 10px;padding:0}
+    .children-title{display:block;font-size:8px;padding:0 5px;white-space:nowrap}
+    .child-item{justify-content:flex-start;padding:7px 6px;margin-bottom:4px}
+    .child-item .cn{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .child-item .cage,.child-link-state{display:none}
+    .child-edit{width:20px;height:20px;font-size:10px;margin-left:2px}
+    .add-child{font-size:9px;padding:5px 2px}
+    .user-area{padding:10px;margin:0 10px 16px;justify-content:center}
+    .menu-item{justify-content:center;padding:11px}
+    .logout-btn span:last-child{display:none}
+    .welcome-cards{grid-template-columns:repeat(2,1fr)}
+    .stats-bar{grid-template-columns:repeat(2,1fr)}
+}
+.content-wrap iframe.show{display:block}
+</style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-logo">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div class="brand-name">FocusGuard</div>
+            <div class="brand-tag">家长端 · 成长守护</div>
+        </div>
+
+        <div class="user-area">
+            <div class="user-avatar">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+            </div>
+            <div class="user-info">
+                <div class="user-name" id="userName">家长</div>
+                <div class="user-meta" id="userMeta">守护孩子成长</div>
+            </div>
+        </div>
+
+        <div class="children-list" id="childrenList">
+            <div class="children-title">孩子档案 · <span id="parentAccountLabel">当前账号</span></div>
+            <div id="childItems">
+                <div class="child-empty">正在读取孩子档案…</div>
+            </div>
+            <div class="add-child" onclick="openChildModal()">+ 添加孩子</div>
+        </div>
+
+        <nav class="menu">
+            <div class="menu-title">家庭概览</div>
+            <a class="menu-item active" onclick="navigate(this,'__home')"><span class="mi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span>家庭概览</span></a>
+            <a class="menu-item" onclick="navigate(this,'/statistics-content')"><span class="mi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span>训练进度</span></a>
+            <a class="menu-item" onclick="navigate(this,'/achievement-content')"><span class="mi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><span>成就总览</span></a>
+            <a class="menu-item" onclick="navigate(this,'/calendar-content')"><span class="mi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span><span>打卡日历</span></a>
+            <a class="menu-item" onclick="navigate(this,'/parent-observations-content')"><span class="mi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 2h3v16H5V5h3z"/><path d="M9 11h6M9 15h4"/></svg></span><span>行为观察</span></a>
+            <a class="menu-item" onclick="navigate(this,'/parent-goals-content')"><span class="mi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></span><span>家庭目标</span></a>
+            <a class="menu-item" onclick="navigate(this,'/family-messages-content')"><span class="mi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></span><span>亲子鼓励</span></a>
+
+            <div class="menu-title">学习支持</div>
+            <a class="menu-item" onclick="navigate(this,'/knowledge')"><span class="mi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span><span>家长智库</span></a>
+            <a class="menu-item" onclick="navigate(this,'/consult')"><span class="mi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span>专家咨询</span></a>
+            <a class="menu-item" onclick="navigate(this,'/export-content')"><span class="mi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span><span>训练报告</span></a>
+
+        </nav>
+
+        <div class="menu-footer">
+            <button class="logout-btn" onclick="doLogout()">
+                <span class="mi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span><span>退出登录</span>
+            </button>
+        </div>
+    </aside>
+
+    <div class="main">
+        <div class="topbar">
+            <div class="page-title" id="pageTitle">家庭概览</div>
+            <div class="topbar-right">今日训练：<b id="todayCount">0</b> 次</div>
+        </div>
+        <div class="content-wrap">
+            <iframe id="mainFrame"></iframe>
+            <div class="start-screen" id="homeScreen">
+                <div class="start-title">守护孩子的每一次进步</div>
+                <div class="start-sub">科学训练 · 持续追踪 · 家校协同</div>
+
+                <div class="stats-bar">
+                    <div class="stat-chip"><div class="stat-num" id="statTrain">0</div><div class="stat-label">累计训练</div></div>
+                    <div class="stat-chip"><div class="stat-num" id="statDays">0</div><div class="stat-label">坚持天数</div></div>
+                    <div class="stat-chip"><div class="stat-num" id="statScore">0</div><div class="stat-label">平均分</div></div>
+                    <div class="stat-chip"><div class="stat-num" id="statAch">0</div><div class="stat-label">解锁成就</div></div>
+                </div>
+
+                <div class="welcome-cards">
+                    <div class="wc" onclick="navigate(this,'/statistics-content')">
+                        <div class="wc-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3d7a9a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+                        <div class="wc-name">训练进度</div>
+                        <div class="wc-desc">查看训练数据、趋势图表</div>
+                    </div>
+                    <div class="wc" onclick="navigate(this,'/knowledge')">
+                        <div class="wc-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3d7a9a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+                        <div class="wc-name">家长智库</div>
+                        <div class="wc-desc">科学育儿知识、ADHD 指南</div>
+                    </div>
+                    <div class="wc" onclick="navigate(this,'/consult')">
+                        <div class="wc-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3d7a9a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+                        <div class="wc-name">专家咨询</div>
+                        <div class="wc-desc">与专业医生在线交流</div>
+                    </div>
+                    <div class="wc" onclick="navigate(this,'/calendar-content')">
+                        <div class="wc-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3d7a9a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+                        <div class="wc-name">打卡日历</div>
+                        <div class="wc-desc">训练打卡与坚持奖励</div>
+                    </div>
+                    <div class="wc" onclick="navigate(this,'/parent-observations-content')">
+                        <div class="wc-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3d7a9a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 2h3v16H5V5h3z"/><path d="M9 11h6M9 15h4"/></svg></div>
+                        <div class="wc-name">家庭行为观察</div>
+                        <div class="wc-desc">记录场景、应对方式与一周变化</div>
+                    </div>
+                    <div class="wc" onclick="navigate(this,'/parent-goals-content')">
+                        <div class="wc-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3d7a9a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></div>
+                        <div class="wc-name">家庭训练目标</div>
+                        <div class="wc-desc">设置周目标并跟踪真实训练进度</div>
+                    </div>
+                    <div class="wc" onclick="navigate(this,'/family-messages-content')">
+                        <div class="wc-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3d7a9a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></div>
+                        <div class="wc-name">亲子鼓励与提醒</div>
+                        <div class="wc-desc">向孩子发送鼓励、训练提醒与休息提醒</div>
+                    </div>
+                    <div class="wc" onclick="navigate(this,'/achievement-content')">
+                        <div class="wc-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3d7a9a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg></div>
+                        <div class="wc-name">成就总览</div>
+                        <div class="wc-desc">孩子的成长勋章</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="child-modal" id="childModal">
+    <div class="child-dialog">
+        <div class="child-dialog-head">
+            <div><div class="child-dialog-title" id="childModalTitle">添加孩子档案</div><div class="child-dialog-sub">用于区分不同孩子的信息与后续支持</div></div>
+            <button class="child-close" id="closeChildModal" type="button">×</button>
+        </div>
+        <div class="child-error" id="childError"></div>
+        <form id="childForm">
+            <input type="hidden" id="childId">
+            <div class="child-form-grid">
+                <div class="child-field"><label for="childNameInput">孩子名字</label><input id="childNameInput" maxlength="30" required placeholder="请输入名字"></div>
+                <div class="child-field"><label for="childAgeInput">年龄</label><input id="childAgeInput" type="number" min="3" max="18" value="7" required></div>
+                <div class="child-field"><label for="childGenderInput">性别</label><select id="childGenderInput"><option value="男">男</option><option value="女">女</option></select></div>
+                <div class="child-field"><label for="childGradeInput">年级</label><input id="childGradeInput" maxlength="20" placeholder="例如：三年级"></div>
+                <div class="child-field full"><label for="childUsernameInput">孩子已有的登录账号</label><input id="childUsernameInput" maxlength="30" autocomplete="off" placeholder="输入孩子已经注册过的学生登录账号"></div>
+                <div class="child-field full" style="font-size:8px;line-height:1.55;color:rgba(45,90,122,.56)">请先让孩子在学生端注册账号，再在这里填写其登录账号完成关联。关联后，孩子的训练、签到、成就和图表会自动同步到当前档案。</div>
+                <div class="child-field full"><label for="childHobbiesInput">兴趣与优势</label><input id="childHobbiesInput" maxlength="200" placeholder="例如：喜欢拼装、运动、绘画"></div>
+                <div class="child-field full"><label for="childNotesInput">补充信息</label><textarea id="childNotesInput" maxlength="500" placeholder="可记录需要关注的生活或学习情况"></textarea></div>
+            </div>
+            <div class="child-form-actions">
+                <button class="child-btn danger" id="deleteChildBtn" type="button" style="display:none">删除档案</button>
+                <div class="child-form-actions-right"><button class="child-btn" id="cancelChildBtn" type="button">取消</button><button class="child-btn primary" id="saveChildBtn" type="submit">保存</button></div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+const titles = {
+    '__home':'家庭概览',
+    '/statistics-content':'训练进度',
+    '/achievement-content':'成就总览',
+    '/calendar-content':'打卡日历',
+    '/parent-observations-content':'家庭行为观察',
+    '/parent-goals-content':'家庭训练目标',
+    '/family-messages-content':'亲子鼓励与提醒',
+    '/knowledge':'家长智库',
+    '/consult':'专家咨询',
+    '/export-content':'训练报告'
+};
+
+function navigate(el, src){
+    document.querySelectorAll('.menu-item').forEach(i=>i.classList.remove('active'));
+    if(el) el.classList.add('active');
+    document.getElementById('pageTitle').textContent = titles[src] || src;
+    currentFrameSrc=src;
+    const home = document.getElementById('homeScreen');
+    const frame = document.getElementById('mainFrame');
+    if(src === '__home'){
+        frame.classList.remove('show');
+        frame.src = 'about:blank';
+        home.style.display = 'block';
+    } else {
+        home.style.display = 'none';
+        frame.src = src + (src.includes('?') ? '&' : '?') + '_v=' + Date.now();
+        frame.classList.add('show');
+    }
+}
+
+async function doLogout(){
+    if(!confirm('确定退出登录吗？')) return;
+    try{ await fetch('/api/logout',{method:'POST'}); }catch(e){}
+    localStorage.removeItem('focusguard_user');
+    window.location.href = '/login';
+}
+
+async function loadParentSummary(){
+    try{
+        const response=await fetch('/api/dashboard/parent',{cache:'no-store'});
+        const d=await response.json();
+        if(!d.success)return;
+        document.getElementById('parentAccountLabel').textContent=d.account?.username||'当前账号';
+        document.getElementById('statTrain').textContent=d.summary?.total_sessions||0;
+        document.getElementById('statDays').textContent=d.summary?.active_days||0;
+        document.getElementById('statScore').textContent=d.summary?.avg_score||0;
+        const unlocked=(d.achievements||[]).filter(item=>item.unlocked_at).length;
+        document.getElementById('statAch').textContent=unlocked;
+        document.getElementById('todayCount').textContent=d.summary?.total_sessions||0;
+    }catch(error){}
+}
+
+let childrenCache=[];
+let activeChildId=localStorage.getItem('focusguard_active_child')||'';
+let currentFrameSrc='__home';
+
+async function activateChild(childId, refreshPage=true){
+    activeChildId=String(childId||'');
+    localStorage.setItem('focusguard_active_child',activeChildId);
+    try{
+        const response=await fetch('/api/parent/active-child',{
+            method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({child_id:Number(activeChildId)})
+        });
+        const data=await response.json();
+        if(!data.success)throw new Error(data.error||'切换孩子失败');
+        if(refreshPage){
+            await loadParentSummary();
+            renderChildren();
+            const frame=document.getElementById('mainFrame');
+            if(frame.classList.contains('show')&&currentFrameSrc&&currentFrameSrc!=='__home'){
+                frame.src=currentFrameSrc+(currentFrameSrc.includes('?')?'&':'?')+'_v='+Date.now()+'&child_id='+encodeURIComponent(activeChildId);
+            }
+        }
+    }catch(error){
+        console.warn(error);
+    }
+}
+
+function renderChildren(){
+    const container=document.getElementById('childItems');
+    if(!childrenCache.length){
+        container.innerHTML='<div class="child-empty">还没有孩子档案，点击下方添加。</div>';
+        document.getElementById('userName').textContent='家长';
+        document.getElementById('userMeta').textContent='添加孩子档案开始记录';
+        return;
+    }
+    if(!childrenCache.some(child=>String(child.id)===String(activeChildId))){
+        activeChildId=String(childrenCache[0].id);
+        localStorage.setItem('focusguard_active_child',activeChildId);
+    }
+    container.innerHTML=childrenCache.map(child=>`
+        <div class="child-item ${String(child.id)===String(activeChildId)?'active':''}" data-child-id="${child.id}" title="${escapeChildHtml(child.name)}">
+            <span class="ci"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg></span>
+            <span class="cn">${escapeChildHtml(child.name)}</span>
+            <span class="child-link-state ${child.student_user_id?'linked':''}" title="${child.student_username?escapeChildHtml('学生账号：'+child.student_username):'尚未绑定学生账号'}">${child.student_user_id?'已绑定':'未绑定'}</span>
+            <span class="cage">${child.age||'--'}岁</span>
+            <button class="child-edit" data-edit-child="${child.id}" title="编辑档案">•••</button>
+        </div>`).join('');
+    const active=childrenCache.find(child=>String(child.id)===String(activeChildId));
+    document.getElementById('userName').textContent=active?active.name:'家长';
+    document.getElementById('userMeta').textContent=active?`${active.age||'--'}岁 · ${active.student_user_id?'已连接学生端':'等待绑定学生账号'}`:'守护孩子成长';
+    container.querySelectorAll('.child-item').forEach(item=>{
+        item.onclick=async event=>{
+            if(event.target.closest('[data-edit-child]'))return;
+            await activateChild(item.dataset.childId,true);
+        };
+    });
+    container.querySelectorAll('[data-edit-child]').forEach(button=>{
+        button.onclick=event=>{
+            event.stopPropagation();
+            const child=childrenCache.find(item=>String(item.id)===String(button.dataset.editChild));
+            if(child)openChildModal(child);
+        };
+    });
+}
+
+function escapeChildHtml(value){
+    const div=document.createElement('div');div.textContent=value==null?'':String(value);return div.innerHTML;
+}
+
+async function loadChildren(){
+    try{
+        const response=await fetch('/api/children',{cache:'no-store'});
+        const data=await response.json();
+        childrenCache=data.success?(data.children||[]):[];
+        if(childrenCache.length){
+            if(!childrenCache.some(child=>String(child.id)===String(activeChildId)))activeChildId=String(childrenCache[0].id);
+            await activateChild(activeChildId,false);
+        }
+        renderChildren();
+        await loadParentSummary();
+    }catch(error){
+        childrenCache=[];
+        renderChildren();
+    }
+}
+
+function setChildError(message){
+    const box=document.getElementById('childError');
+    box.textContent=message||'';
+    box.style.display=message?'block':'none';
+}
+
+function openChildModal(child=null){
+    const modal=document.getElementById('childModal');
+    document.getElementById('childModalTitle').textContent=child?'编辑孩子档案':'添加孩子档案';
+    document.getElementById('childId').value=child?.id||'';
+    document.getElementById('childNameInput').value=child?.name||'';
+    document.getElementById('childAgeInput').value=child?.age||7;
+    document.getElementById('childGenderInput').value=child?.gender||'男';
+    document.getElementById('childGradeInput').value=child?.grade||'';
+    document.getElementById('childUsernameInput').value=child?.student_username||'';
+    document.getElementById('childHobbiesInput').value=child?.hobbies||'';
+    document.getElementById('childNotesInput').value=child?.notes||'';
+    document.getElementById('deleteChildBtn').style.display=child?'inline-flex':'none';
+    setChildError('');
+    modal.classList.add('show');
+    setTimeout(()=>document.getElementById('childNameInput').focus(),50);
+}
+
+function closeChildModal(){
+    document.getElementById('childModal').classList.remove('show');
+}
+
+document.getElementById('childForm').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const id=document.getElementById('childId').value;
+    const payload={
+        name:document.getElementById('childNameInput').value.trim(),
+        age:Number(document.getElementById('childAgeInput').value),
+        gender:document.getElementById('childGenderInput').value,
+        grade:document.getElementById('childGradeInput').value.trim(),
+        student_username:document.getElementById('childUsernameInput').value.trim(),
+        hobbies:document.getElementById('childHobbiesInput').value.trim(),
+        notes:document.getElementById('childNotesInput').value.trim()
+    };
+    if(!payload.name){setChildError('请输入孩子名字');return;}
+    if(payload.age<3||payload.age>18){setChildError('年龄需要在3到18岁之间');return;}
+    if(!payload.student_username){setChildError('请输入孩子已经注册过的学生登录账号');return;}
+    const button=document.getElementById('saveChildBtn');button.disabled=true;
+    try{
+        const response=await fetch(id?'/api/children/'+id:'/api/children',{
+            method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
+        });
+        const data=await response.json();
+        if(!data.success)throw new Error(data.error||'保存失败');
+        if(data.student_username)alert('学生账号已绑定：'+data.student_username+'\n请使用该账号登录学生端，训练数据会自动同步。');
+        activeChildId=String(id||data.child_id);
+        localStorage.setItem('focusguard_active_child',activeChildId);
+        closeChildModal();
+        await loadChildren();
+    }catch(error){setChildError(error.message);}
+    finally{button.disabled=false;}
+});
+
+document.getElementById('deleteChildBtn').onclick=async()=>{
+    const id=document.getElementById('childId').value;
+    if(!id||!confirm('确定删除这个孩子档案吗？已有训练记录不会被删除。'))return;
+    try{
+        const response=await fetch('/api/children/'+id,{method:'DELETE'});
+        const data=await response.json();
+        if(!data.success)throw new Error(data.error||'删除失败');
+        if(String(activeChildId)===String(id))localStorage.removeItem('focusguard_active_child');
+        closeChildModal();await loadChildren();
+    }catch(error){setChildError(error.message);}
+};
+document.getElementById('closeChildModal').onclick=closeChildModal;
+document.getElementById('cancelChildBtn').onclick=closeChildModal;
+document.getElementById('childModal').onclick=event=>{if(event.target.id==='childModal')closeChildModal();};
+
+loadChildren();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- ========== 音乐播放器（底部） ========== -->
+<style>
+.fg-player-float{position:fixed;bottom:16px;left:16px;z-index:9999;max-width:calc(100vw - 32px);font-family:-apple-system,'Segoe UI','PingFang SC',sans-serif}
+.fg-player-box{display:flex;align-items:center;gap:12px;padding:10px 18px;background:rgba(255,255,255,.97);backdrop-filter:blur(16px);border-radius:32px;box-shadow:0 6px 24px rgba(61,122,154,.14);border:1px solid rgba(61,122,154,.1)}
+.fg-music-scroll{display:flex;gap:6px;align-items:center;max-width:340px;overflow-x:auto}
+.fg-music-scroll::-webkit-scrollbar{display:none}
+.fg-current-track{display:none;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#3d7a9a;font-weight:600}
+.fg-collapse-btn{width:26px;height:26px;border-radius:50%;border:none;background:#f0f6fb;color:#3d7a9a;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.2s}
+.fg-collapse-btn:hover{background:#e3f0f7}
+.fg-collapse-btn svg{width:12px;height:12px;transition:transform .2s}
+.fg-player-float.collapsed .fg-player-box{padding:7px 10px;gap:8px}
+.fg-player-float.collapsed .fg-music-scroll,
+.fg-player-float.collapsed .fg-vol-wrap{display:none}
+.fg-player-float.collapsed .fg-current-track{display:block}
+.fg-player-float.collapsed .fg-collapse-btn svg{transform:rotate(180deg)}
+.fg-m-chip{padding:5px 12px;border-radius:16px;font-size:12px;cursor:pointer;background:#f0f6fb;color:#5a8aaa;white-space:nowrap;border:1px solid transparent;transition:all .2s;user-select:none}
+.fg-m-chip:hover{background:#e5eff7}
+.fg-m-chip.on{background:linear-gradient(135deg,#5aa8c4,#3d7a9a);color:#fff;box-shadow:0 2px 8px rgba(61,122,154,.2)}
+.fg-btn{width:32px;height:32px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,#5aa8c4,#3d7a9a);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(61,122,154,.2);transition:all .2s;flex-shrink:0}
+.fg-btn:hover{transform:scale(1.05)}
+.fg-btn svg{width:14px;height:14px}
+.fg-btn-sm{width:26px;height:26px;background:#f0f6fb;color:#3d7a9a;box-shadow:none}
+.fg-btn-sm svg{width:12px;height:12px}
+.fg-vol-wrap{display:flex;align-items:center;gap:6px}
+.fg-vol-wrap input{width:60px;accent-color:#3d7a9a;cursor:pointer}
+
+</style>
+
+<div class="fg-player-float" id="fgPlayerFloat">
+    <div class="fg-player-box">
+        <button class="fg-btn" id="fgPlayBtn" title="播放/暂停"><svg id="fgPlayIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+        <div class="fg-music-scroll" id="fgMusicScroll"></div>
+        <span class="fg-current-track" id="fgCurrentTrack">专注冥想</span>
+        <div class="fg-vol-wrap">
+            <button class="fg-btn fg-btn-sm" id="fgStopBtn" title="停止"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12"/></svg></button>
+            <input type="range" min="0" max="100" value="60" id="fgVol">
+        </div>
+        <button class="fg-collapse-btn" id="fgCollapseBtn" title="收起音乐栏" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></button>
+    </div>
+</div>
+
+<script>
+(function(){
+    if(window.top!==window.self)return;
+
+    // ======= MUSIC =======
+    var MUSIC=[
+        {f:'music1.mp3',n:'专注冥想'},{f:'music2.mp3',n:'森林鸟鸣'},
+        {f:'music3.mp3',n:'海浪声'},{f:'music4.mp3',n:'雨声'},
+        {f:'music5.mp3',n:'咖啡馆'},{f:'music6.mp3',n:'轻音乐'},
+        {f:'music7.mp3',n:'白噪音'},{f:'music8.mp3',n:'钢琴独奏'}
+    ];
+    var audio=new Audio();audio.volume=.6;audio.loop=true;var idx=0,playing=false;
+    var sc=document.getElementById('fgMusicScroll');
+    sc.innerHTML=MUSIC.map(function(m,i){return '<div class="fg-m-chip'+(i===0?' on':'')+'" data-i="'+i+'">'+m.n+'</div>'}).join('');
+    sc.onclick=function(e){var c=e.target.closest('.fg-m-chip');if(c)playMusic(+c.dataset.i)};
+    function playMusic(i){idx=i;audio.src='/static/music/'+MUSIC[i].f;audio.play().then(function(){playing=true;updateIcon()}).catch(function(){});sc.querySelectorAll('.fg-m-chip').forEach(function(c){c.classList.toggle('on',+c.dataset.i===i)});var current=document.getElementById('fgCurrentTrack');if(current)current.textContent=MUSIC[i].n}
+    function updateIcon(){document.getElementById('fgPlayIcon').innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M8 5v14l11-7z"/>'}
+    document.getElementById('fgPlayBtn').onclick=function(){if(playing){audio.pause();playing=false}else{if(!audio.src)playMusic(idx);else{audio.play();playing=true}}updateIcon()};
+    document.getElementById('fgStopBtn').onclick=function(){audio.pause();audio.currentTime=0;playing=false;updateIcon()};
+    document.getElementById('fgVol').oninput=function(e){audio.volume=+e.target.value/100};
+    var playerFloat=document.getElementById('fgPlayerFloat');
+    var collapseBtn=document.getElementById('fgCollapseBtn');
+    function setPlayerCollapsed(collapsed){
+        playerFloat.classList.toggle('collapsed',collapsed);
+        collapseBtn.setAttribute('aria-expanded',String(!collapsed));
+        collapseBtn.title=collapsed?'展开音乐栏':'收起音乐栏';
+        localStorage.setItem('focusguard_music_collapsed',collapsed?'1':'0');
+    }
+    collapseBtn.onclick=function(event){event.stopPropagation();setPlayerCollapsed(!playerFloat.classList.contains('collapsed'));};
+    setPlayerCollapsed(localStorage.getItem('focusguard_music_collapsed')==='1');
+    document.addEventListener('click',function firstT(){if(!playing)playMusic(0);document.removeEventListener('click',firstT)},false);
+
+})();
+</script>
+</body>
+</html>

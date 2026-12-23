@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家庭行为观察 · FocusGuard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#243f56;--blue:#3d7a9a;--cyan:#5aa8c4;--surface:#fff;--soft:#f7fafd;--line:rgba(61,122,154,.11);--muted:rgba(45,90,122,.56);--shadow:0 12px 34px rgba(52,100,129,.07)}
+body{min-height:100vh;padding:22px;padding-bottom:145px;background:radial-gradient(circle at 90% 0%,rgba(90,168,196,.14),transparent 30%),linear-gradient(180deg,#f7fafd,#f1f7fb)!important;color:var(--navy);font-family:-apple-system,'Segoe UI','PingFang SC',sans-serif!important}
+.observation-shell{max-width:1180px;margin:0 auto}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:14px;flex-wrap:wrap}
+.eyebrow{font-size:9px;font-weight:700;letter-spacing:2px;color:var(--cyan);margin-bottom:6px}
+.page-title{font-size:27px;font-weight:760;color:var(--navy)}
+.page-subtitle{font-size:12px;line-height:1.65;color:var(--muted);margin-top:6px;max-width:690px}
+.head-actions{display:flex;gap:7px}
+.soft-btn{border:1px solid #d6e4ec;background:#fff;color:var(--blue);border-radius:9px;padding:8px 11px;font:inherit;font-size:9px;font-weight:650;cursor:pointer}
+.soft-btn:hover{background:#eef7fb}
+.soft-btn.primary{background:linear-gradient(135deg,var(--cyan),var(--blue));border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(61,122,154,.17)}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:12px}
+.stat-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px;box-shadow:0 6px 18px rgba(61,122,154,.05)}
+.stat-label{font-size:8px;color:var(--muted);font-weight:600}
+.stat-value{font-size:21px;font-weight:750;color:var(--blue);margin-top:4px}
+.stat-meta{font-size:8px;color:var(--muted);margin-top:2px}
+.main-grid{display:grid;grid-template-columns:390px minmax(0,1fr);gap:12px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);padding:14px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-bottom:10px}
+.panel-title{font-size:12px;font-weight:730;color:var(--navy)}
+.panel-tag{font-size:8px;background:#eef7fb;color:var(--blue);padding:3px 7px;border-radius:999px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.field.full{grid-column:1/-1}
+.field label{font-size:8px;font-weight:650;color:var(--muted)}
+.field input,.field select,.field textarea{width:100%;border:1px solid #d8e5ed;border-radius:8px;padding:8px;font:inherit;font-size:9px;color:var(--navy);background:#f9fcfd}
+.field textarea{min-height:62px;resize:vertical;line-height:1.55}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--cyan);background:#fff;box-shadow:0 0 0 3px rgba(90,168,196,.08)}
+.severity-row{display:flex;align-items:center;gap:8px}
+.severity-row input{flex:1;padding:0;accent-color:var(--blue)}
+.severity-value{font-size:11px;font-weight:700;color:var(--blue);min-width:18px;text-align:center}
+.form-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:7px}
+.timeline-panel{min-width:0}
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.filter-row select{border:1px solid #d8e5ed;background:#fff;color:var(--blue);border-radius:8px;padding:6px 8px;font:inherit;font-size:8px}
+.insight-box{background:linear-gradient(125deg,#eaf5fa,#fafdfe);border-radius:11px;padding:10px 12px;margin-bottom:10px}
+.insight-box strong{display:block;font-size:10px;color:var(--navy);margin-bottom:3px}
+.insight-box p{font-size:8px;line-height:1.6;color:var(--muted)}
+.distribution{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}
+.dist-row{display:grid;grid-template-columns:62px 1fr 30px;gap:7px;align-items:center;font-size:8px}
+.dist-track{height:5px;background:#eaf2f6;border-radius:999px;overflow:hidden}
+.dist-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--blue));border-radius:999px}
+.record-list{display:flex;flex-direction:column;gap:8px;max-height:520px;overflow:auto}
+.record-card{background:#f9fcfd;border:1px solid #e4edf2;border-radius:11px;padding:10px}
+.record-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.record-type{font-size:10px;font-weight:720;color:var(--navy)}
+.record-time{font-size:8px;color:var(--muted);margin-top:2px}
+.severity-badge{font-size:8px;font-weight:700;border-radius:999px;padding:3px 7px;background:#eef7fb;color:var(--blue)}
+.severity-badge.high{background:#fff0f0;color:#a75454}.severity-badge.low{background:#eaf7ef;color:#3f805e}
+.record-details{font-size:8px;line-height:1.55;color:var(--muted);margin-top:7px}
+.record-details strong{color:var(--blue)}
+.record-actions{display:flex;justify-content:flex-end;margin-top:6px}
+.delete-btn{border:none;background:transparent;color:#a9b7bf;font:inherit;font-size:8px;cursor:pointer}
+.empty-state{text-align:center;padding:30px 15px;color:var(--muted);font-size:9px;line-height:1.7}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(10px);background:rgba(35,59,77,.95);color:#fff;border-radius:9px;padding:8px 12px;font-size:9px;z-index:20;opacity:0;pointer-events:none;transition:.2s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){body{padding:13px;padding-bottom:150px}.page-title{font-size:23px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/blue-white-theme.css') }}">
+</head>
+<body>
+<div class="observation-shell">
+  <header class="page-head">
+    <div><div class="eyebrow">FAMILY BEHAVIOR JOURNAL</div><h1 class="page-title">家庭行为观察</h1><p class="page-subtitle">记录行为发生的具体场景、强度和家长的应对结果，用连续观察替代笼统印象。</p></div>
+    <div class="head-actions"><button class="soft-btn" id="exportBtn">导出 CSV</button><button class="soft-btn primary" id="refreshBtn">刷新记录</button></div>
+  </header>
+
+  <section class="stats-grid">
+    <div class="stat-card"><div class="stat-label">本周观察</div><div class="stat-value" id="weekCount">0</div><div class="stat-meta">最近7天记录</div></div>
+    <div class="stat-card"><div class="stat-label">有效改善</div><div class="stat-value" id="improvedRate">0%</div><div class="stat-meta">家长应对后改善</div></div>
+    <div class="stat-card"><div class="stat-label">平均强度</div><div class="stat-value" id="avgSeverity">--</div><div class="stat-meta">1到5级</div></div>
+    <div class="stat-card"><div class="stat-label">最常见类型</div><div class="stat-value" id="commonType">--</div><div class="stat-meta">近30天</div></div>
+  </section>
+
+  <div class="main-grid">
+    <section class="panel">
+      <div class="panel-head"><span class="panel-title">新增观察记录</span><span class="panel-tag">事实记录</span></div>
+      <form id="observationForm">
+        <div class="form-grid">
+          <div class="field"><label for="observationDate">日期</label><input id="observationDate" type="date" required></div>
+          <div class="field"><label for="childSelect">孩子</label><select id="childSelect"><option value="">家庭整体</option></select></div>
+          <div class="field"><label for="behaviorType">行为类型</label><select id="behaviorType" required><option value="attention">注意力</option><option value="homework">作业</option><option value="emotion">情绪</option><option value="sleep">睡眠</option><option value="social">社交</option><option value="routine">生活流程</option></select></div>
+          <div class="field"><label for="durationInput">持续分钟</label><input id="durationInput" type="number" min="0" max="1440" value="10"></div>
+          <div class="field full"><label for="severityInput">行为强度</label><div class="severity-row"><input id="severityInput" type="range" min="1" max="5" value="3"><span class="severity-value" id="severityValue">3</span></div></div>
+          <div class="field full"><label for="triggerInput">发生前发生了什么</label><textarea id="triggerInput" placeholder="例如：连续写作业20分钟后，被手机通知打断"></textarea></div>
+          <div class="field full"><label for="responseInput">家长如何应对</label><textarea id="responseInput" placeholder="例如：先关掉通知，把任务缩小到两道题"></textarea></div>
+          <div class="field"><label for="outcomeSelect">应对结果</label><select id="outcomeSelect"><option value="improved">有所改善</option><option value="same">变化不大</option><option value="worsened">冲突升级</option></select></div>
+          <div class="field"><label for="noteInput">补充记录</label><input id="noteInput" placeholder="可选"></div>
+        </div>
+        <div class="form-actions"><button class="soft-btn" type="reset">清空</button><button class="soft-btn primary" type="submit" id="saveBtn">保存观察</button></div>
+      </form>
+    </section>
+
+    <section class="panel timeline-panel">
+      <div class="panel-head"><span class="panel-title">观察时间线</span><span class="panel-tag" id="recordCount">0 条</span></div>
+      <div class="filter-row"><select id="typeFilter"><option value="all">全部类型</option><option value="attention">注意力</option><option value="homework">作业</option><option value="emotion">情绪</option><option value="sleep">睡眠</option><option value="social">社交</option><option value="routine">生活流程</option></select><select id="childFilter"><option value="all">全部孩子</option></select><select id="outcomeFilter"><option value="all">全部结果</option><option value="improved">有所改善</option><option value="same">变化不大</option><option value="worsened">冲突升级</option></select></div>
+      <div class="insight-box"><strong id="insightTitle">正在分析观察记录</strong><p id="insightText">记录会用于识别高频场景和有效应对方式。</p></div>
+      <div class="distribution" id="distribution"></div>
+      <div class="record-list" id="recordList"></div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const TYPE_LABELS={attention:'注意力',homework:'作业',emotion:'情绪',sleep:'睡眠',social:'社交',routine:'生活流程'};
+const OUTCOME_LABELS={improved:'有所改善',same:'变化不大',worsened:'冲突升级'};
+const state={observations:[],children:[],loading:false};
+
+function todayKey(){const date=new Date();return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
+function escapeHtml(value){const div=document.createElement('div');div.textContent=value==null?'':String(value);return div.innerHTML;}
+function showToast(text){const toast=document.getElementById('toast');toast.textContent=text;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1800);}
+
+async function loadData(){
+  state.loading=true;
+  try{
+    const response=await fetch('/api/parent/observations',{cache:'no-store'});
+    const data=await response.json();
+    if(!data.success)throw new Error(data.error||'记录加载失败');
+    state.observations=data.observations||[];
+    state.children=data.children||[];
+    renderChildOptions();
+    renderAll();
+  }catch(error){showToast(error.message);}
+  finally{state.loading=false;}
+}
+
+function renderChildOptions(){
+  const childSelect=document.getElementById('childSelect');
+  childSelect.innerHTML='<option value="">家庭整体</option>'+state.children.map(child=>`<option value="${child.id}">${escapeHtml(child.name)}</option>`).join('');
+  const filter=document.getElementById('childFilter');
+  filter.innerHTML='<option value="all">全部孩子</option>'+state.children.map(child=>`<option value="${child.id}">${escapeHtml(child.name)}</option>`).join('');
+}
+
+function recentRecords(days=30){
+  const cutoff=new Date();cutoff.setHours(0,0,0,0);cutoff.setDate(cutoff.getDate()-days+1);
+  return state.observations.filter(item=>{const date=new Date(item.observation_date+'T00:00:00');return date>=cutoff;});
+}
+
+function renderStats(){
+  const week=recentRecords(7);
+  const month=recentRecords(30);
+  const improved=week.filter(item=>item.outcome==='improved').length;
+  const severity=month.length?month.reduce((sum,item)=>sum+Number(item.severity||0),0)/month.length:0;
+  const counts={};month.forEach(item=>counts[item.behavior_type]=(counts[item.behavior_type]||0)+1);
+  const common=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('weekCount').textContent=week.length;
+  document.getElementById('improvedRate').textContent=week.length?Math.round(improved/week.length*100)+'%':'0%';
+  document.getElementById('avgSeverity').textContent=month.length?severity.toFixed(1):'--';
+  document.getElementById('commonType').textContent=common?TYPE_LABELS[common[0]]||common[0]:'--';
+  renderDistribution(month);
+  renderInsight(week,month,common);
+}
+
+function renderDistribution(records){
+  const counts={};records.forEach(item=>counts[item.behavior_type]=(counts[item.behavior_type]||0)+1);
+  const max=Math.max(...Object.values(counts),1);
+  document.getElementById('distribution').innerHTML=Object.entries(TYPE_LABELS).map(([type,label])=>{
+    const count=counts[type]||0;
+    return `<div class="dist-row"><span>${label}</span><div class="dist-track"><div class="dist-fill" style="width:${count/max*100}%"></div></div><span>${count}</span></div>`;
+  }).join('');
+}
+
+function renderInsight(week,month,common){
+  const title=document.getElementById('insightTitle');
+  const text=document.getElementById('insightText');
+  if(!month.length){title.textContent='等待第一组家庭观察';text.textContent='请记录行为发生前的场景和家长的应对结果，系统会逐步识别高频模式。';return;}
+  const improved=week.filter(item=>item.outcome==='improved').length;
+  if(common){
+    title.textContent=`近期最常见：${TYPE_LABELS[common[0]]||common[0]}`;
+    text.textContent=`近30天共记录${month.length}次，本周有效改善${improved}/${week.length||0}次。可以继续比较不同应对方式的结果，而不是只关注行为是否消失。`;
+  }
+}
+
+function filteredRecords(){
+  const type=document.getElementById('typeFilter').value;
+  const child=document.getElementById('childFilter').value;
+  const outcome=document.getElementById('outcomeFilter').value;
+  return state.observations.filter(item=>{
+    if(type!=='all'&&item.behavior_type!==type)return false;
+    if(child!=='all'&&String(item.child_id||'')!==child)return false;
+    if(outcome!=='all'&&item.outcome!==outcome)return false;
+    return true;
+  });
+}
+
+function renderRecords(){
+  const records=filteredRecords();
+  document.getElementById('recordCount').textContent=records.length+' 条';
+  const list=document.getElementById('recordList');
+  if(!records.length){list.innerHTML='<div class="empty-state">当前筛选条件下暂无观察记录。</div>';return;}
+  const childMap=Object.fromEntries(state.children.map(child=>[String(child.id),child.name]));
+  list.innerHTML=records.map(item=>{
+    const severity=Number(item.severity||0);
+    const severityClass=severity>=4?'high':severity<=2?'low':'';
+    const child=item.child_id?childMap[String(item.child_id)]:'家庭整体';
+    return `<article class="record-card">
+      <div class="record-top"><div><div class="record-type">${escapeHtml(TYPE_LABELS[item.behavior_type]||item.behavior_type)}</div><div class="record-time">${item.observation_date} · ${escapeHtml(child)} · ${item.duration_minutes||0}分钟</div></div><span class="severity-badge ${severityClass}">强度 ${severity}/5</span></div>
+      <div class="record-details"><strong>触发：</strong>${escapeHtml(item.trigger_context||'未记录')}<br><strong>应对：</strong>${escapeHtml(item.parent_response||'未记录')}<br><strong>结果：</strong>${escapeHtml(OUTCOME_LABELS[item.outcome]||item.outcome)}${item.note?`<br><strong>补充：</strong>${escapeHtml(item.note)}`:''}</div>
+      <div class="record-actions"><button class="delete-btn" data-delete="${item.id}">删除记录</button></div>
+    </article>`;
+  }).join('');
+  list.querySelectorAll('[data-delete]').forEach(button=>button.onclick=()=>deleteObservation(button.dataset.delete));
+}
+
+function renderAll(){renderStats();renderRecords();}
+
+async function deleteObservation(id){
+  if(!confirm('确定删除这条观察记录吗？'))return;
+  try{
+    const response=await fetch('/api/parent/observations/'+id,{method:'DELETE'});
+    const data=await response.json();
+    if(!data.success)throw new Error(data.error||'删除失败');
+    state.observations=state.observations.filter(item=>String(item.id)!==String(id));
+    renderAll();showToast('记录已删除');
+  }catch(error){showToast(error.message);}
+}
+
+document.getElementById('observationForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=document.getElementById('saveBtn');button.disabled=true;
+  const payload={
+    observation_date:document.getElementById('observationDate').value,
+    child_id:document.getElementById('childSelect').value||null,
+    behavior_type:document.getElementById('behaviorType').value,
+    severity:Number(document.getElementById('severityInput').value),
+    duration_minutes:Number(document.getElementById('durationInput').value||0),
+    trigger_context:document.getElementById('triggerInput').value.trim(),
+    parent_response:document.getElementById('responseInput').value.trim(),
+    outcome:document.getElementById('outcomeSelect').value,
+    note:document.getElementById('noteInput').value.trim()
+  };
+  try{
+    const response=await fetch('/api/parent/observations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data=await response.json();
+    if(!data.success)throw new Error(data.error||'保存失败');
+    event.target.reset();document.getElementById('observationDate').value=todayKey();document.getElementById('severityValue').textContent='3';
+    await loadData();showToast('观察记录已保存');
+  }catch(error){showToast(error.message);}
+  finally{button.disabled=false;}
+});
+
+function exportCsv(){
+  const records=filteredRecords();
+  if(!records.length){showToast('当前没有可导出的记录');return;}
+  let csv='日期,孩子,类型,强度,持续分钟,触发,家长应对,结果,补充\n';
+  records.forEach(item=>{
+    const child=item.child_id?(state.children.find(child=>String(child.id)===String(item.child_id))?.name||''):'家庭整体';
+    const row=[item.observation_date,child,TYPE_LABELS[item.behavior_type]||item.behavior_type,item.severity,item.duration_minutes,item.trigger_context,item.parent_response,OUTCOME_LABELS[item.outcome]||item.outcome,item.note];
+    csv+=row.map(value=>`"${String(value||'').replace(/"/g,'""')}"`).join(',')+'\n';
+  });
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='家庭行为观察.csv';link.click();
+}
+
+document.getElementById('severityInput').addEventListener('input',event=>{document.getElementById('severityValue').textContent=event.target.value;});
+document.getElementById('typeFilter').onchange=renderRecords;
+document.getElementById('childFilter').onchange=renderRecords;
+document.getElementById('outcomeFilter').onchange=renderRecords;
+document.getElementById('refreshBtn').onclick=loadData;
+document.getElementById('exportBtn').onclick=exportCsv;
+document.getElementById('observationDate').value=todayKey();
+document.getElementById('observationDate').max=todayKey();
+loadData();
+</script>
+</body>
+</html>

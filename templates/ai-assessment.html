@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>AI动态评估系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        .ai-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .ai-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .ai-header h1 {
+            font-size: 28px;
+            color: #2d6a4f;
+            margin-bottom: 8px;
+        }
+        .ai-header p {
+            color: #8a7a6a;
+        }
+
+        .data-panel {
+            background: white;
+            border-radius: 28px;
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid #e8e0d4;
+        }
+        .panel-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2d6a4f;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .metric-card {
+            background: #faf8f5;
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid #e8e0d4;
+        }
+        .metric-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #2d6a4f;
+        }
+        .metric-label {
+            font-size: 12px;
+            color: #8a7a6a;
+            margin-top: 8px;
+        }
+
+        .progress-bar-container {
+            background: #e0e4d8;
+            border-radius: 20px;
+            height: 8px;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: #2d6a4f;
+            height: 100%;
+            border-radius: 20px;
+            width: 0%;
+            transition: width 0.5s;
+        }
+
+        .evaluate-btn {
+            background: #2d6a4f;
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            border-radius: 60px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-bottom: 24px;
+        }
+        .evaluate-btn:hover {
+            background: #1b4d3e;
+            transform: translateY(-2px);
+        }
+
+        .report-card {
+            background: white;
+            border-radius: 28px;
+            padding: 24px;
+            border: 1px solid #e8e0d4;
+            display: none;
+        }
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #e8e0d4;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .accuracy-badge {
+            background: #2d6a4f;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+        .dimension-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .dimension-card {
+            background: #faf8f5;
+            border-radius: 20px;
+            padding: 16px;
+            text-align: center;
+        }
+        .dimension-score {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2d6a4f;
+        }
+        .suggestion-list {
+            background: #f5f0ea;
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .suggestion-item {
+            padding: 8px 0;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            border-bottom: 1px solid #e8e0d4;
+        }
+        .suggestion-item:last-child { border-bottom: none; }
+
+        .comparison-chart {
+            margin-top: 20px;
+            padding: 16px;
+            background: #faf8f5;
+            border-radius: 20px;
+        }
+        .comparison-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .comparison-label {
+            width: 80px;
+            font-size: 12px;
+        }
+        .comparison-bg {
+            flex: 1;
+            background: #e0e4d8;
+            border-radius: 10px;
+            height: 24px;
+            overflow: hidden;
+        }
+        .comparison-fill {
+            height: 100%;
+            border-radius: 10px;
+            width: 0%;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 8px;
+            font-size: 11px;
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+            .dimension-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/blue-white-theme.css') }}">
+</head>
+<body>
+<div class="ai-container">
+    <div class="ai-header">
+        <h1>🧠 AI动态评估系统</h1>
+        <p>基于真实训练数据 · 智能分析 · 个性化建议</p>
+    </div>
+
+    <div class="data-panel">
+        <div class="panel-title">
+            <span>📊</span> 训练数据分析
+        </div>
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-value" id="totalSessions">0</div>
+                <div class="metric-label">总训练次数</div>
+                <div class="progress-bar-container"><div class="progress-fill" id="sessionProgress" style="width:0%"></div></div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="avgScore">0</div>
+                <div class="metric-label">平均得分</div>
+                <div class="progress-bar-container"><div class="progress-fill" id="scoreProgress" style="width:0%"></div></div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="bestScore">0</div>
+                <div class="metric-label">最高得分</div>
+                <div class="progress-bar-container"><div class="progress-fill" id="bestProgress" style="width:0%"></div></div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="streakDays">0</div>
+                <div class="metric-label">连续训练天数</div>
+                <div class="progress-bar-container"><div class="progress-fill" id="streakProgress" style="width:0%"></div></div>
+            </div>
+        </div>
+
+        <!-- 游戏分布 -->
+        <div style="margin-top: 16px;">
+            <div style="font-size: 14px; margin-bottom: 12px;">🎮 各游戏训练分布</div>
+            <div id="gameDistribution"></div>
+        </div>
+    </div>
+
+    <button class="evaluate-btn" id="evaluateBtn">🔍 开始AI动态评估</button>
+
+    <div class="report-card" id="reportCard">
+        <div class="report-header">
+            <span class="panel-title">📋 AI评估报告</span>
+            <span class="accuracy-badge" id="accuracyBadge">基于真实数据分析</span>
+        </div>
+
+        <div class="dimension-grid">
+            <div class="dimension-card">
+                <div>👁️ 注意力</div>
+                <div class="dimension-score" id="attentionScore">--</div>
+                <div class="progress-bar-container"><div class="progress-fill" id="attentionBar" style="width:0%"></div></div>
+                <div style="font-size: 12px; margin-top: 8px;" id="attentionLevel">--</div>
+            </div>
+            <div class="dimension-card">
+                <div>⚡ 反应速度</div>
+                <div class="dimension-score" id="speedScore">--</div>
+                <div class="progress-bar-container"><div class="progress-fill" id="speedBar" style="width:0%"></div></div>
+                <div style="font-size: 12px; margin-top: 8px;" id="speedLevel">--</div>
+            </div>
+            <div class="dimension-card">
+                <div>📈 进步趋势</div>
+                <div class="dimension-score" id="trendScore">--</div>
+                <div class="progress-bar-container"><div class="progress-fill" id="trendBar" style="width:0%"></div></div>
+                <div style="font-size: 12px; margin-top: 8px;" id="trendLevel">--</div>
+            </div>
+        </div>
+
+        <!-- 个人真实训练记录对比 -->
+        <div class="comparison-chart">
+            <div style="font-weight: bold; margin-bottom: 12px;">📊 个人训练记录对比</div>
+            <div class="comparison-bar">
+                <span class="comparison-label">当前平均</span>
+                <div class="comparison-bg"><div class="comparison-fill" id="userCompareBar" style="background:#2d6a4f; width:0%"></div></div>
+                <span id="userScoreVal" style="min-width: 40px;">0分</span>
+            </div>
+            <div class="comparison-bar">
+                <span class="comparison-label">个人最佳</span>
+                <div class="comparison-bg"><div class="comparison-fill" id="personalBestBar" style="background:#c9aa8a; width:0%"></div></div>
+                <span id="personalBestVal" style="min-width: 40px;">0分</span>
+            </div>
+            <div class="comparison-bar">
+                <span class="comparison-label">最近5次</span>
+                <div class="comparison-bg"><div class="comparison-fill" id="recentAverageBar" style="background:#78a9bd; width:0%"></div></div>
+                <span id="recentAverageVal" style="min-width: 40px;">0分</span>
+            </div>
+            <div id="rankMessage" style="margin-top: 12px; font-size: 13px; text-align: center; padding: 8px; background: #f0e8e0; border-radius: 16px;"></div>
+        </div>
+
+        <div class="suggestion-list">
+            <div style="font-weight: bold; margin-bottom: 12px;">💡 AI个性化建议</div>
+            <div id="suggestions"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    // 获取真实训练数据
+    let trainingRecords = [];
+    let userStats = {};
+
+    async function loadData() {
+        trainingRecords = [];
+        try {
+            const response = await fetch('/api/statistics/dashboard', {cache: 'no-store'});
+            const data = await response.json();
+            if (!data.success) return;
+            trainingRecords = (data.records || []).map(record => ({
+                id: record.id,
+                date: record.date,
+                game: record.scene_type === 'math' ? 'exec' : record.scene_type,
+                score: Number(record.score || 0),
+                duration: Number(record.duration || 0),
+                created_at: record.created_at
+            }));
+        } catch (error) {
+            trainingRecords = [];
+        }
+    }
+
+    function calculateStats() {
+        const total = trainingRecords.length;
+        let totalScore = 0;
+        let bestScore = 0;
+        let gameCount = { schulte: 0, anti: 0, exec: 0 };
+
+        trainingRecords.forEach(r => {
+            totalScore += r.score;
+            if (r.score > bestScore) bestScore = r.score;
+            if (r.game === 'schulte') gameCount.schulte++;
+            else if (r.game === 'anti') gameCount.anti++;
+            else if (r.game === 'exec') gameCount.exec++;
+        });
+
+        const avgScore = total > 0 ? Math.round(totalScore / total) : 0;
+
+        // 计算连续训练天数
+        const uniqueDates = [...new Set(trainingRecords.map(r => r.date))].sort();
+        let streak = 0;
+        if (uniqueDates.length > 0) {
+            let currentStreak = 1;
+            for (let i = uniqueDates.length - 1; i > 0; i--) {
+                const prev = new Date(uniqueDates[i-1]);
+                const curr = new Date(uniqueDates[i]);
+                const diff = (curr - prev) / (1000 * 60 * 60 * 24);
+                if (diff === 1) currentStreak++;
+                else break;
+            }
+            streak = currentStreak;
+        }
+
+        // 计算进步趋势
+        let progress = 0;
+        if (trainingRecords.length >= 10) {
+            const first5 = trainingRecords.slice(0, 5).reduce((s,r) => s + r.score, 0) / 5;
+            const last5 = trainingRecords.slice(-5).reduce((s,r) => s + r.score, 0) / 5;
+            progress = ((last5 - first5) / first5 * 100).toFixed(1);
+        }
+
+        const recentRecords = trainingRecords.slice(-5);
+        const recentAvg = recentRecords.length
+            ? Math.round(recentRecords.reduce((sum, record) => sum + Number(record.score || 0), 0) / recentRecords.length)
+            : 0;
+        return { total, avgScore, bestScore, streak, gameCount, progress, recentAvg };
+    }
+
+    function updateDashboard() {
+        const stats = calculateStats();
+
+        document.getElementById('totalSessions').innerHTML = stats.total;
+        document.getElementById('avgScore').innerHTML = stats.avgScore;
+        document.getElementById('bestScore').innerHTML = stats.bestScore;
+        document.getElementById('streakDays').innerHTML = stats.streak;
+
+        // 进度条
+        document.getElementById('sessionProgress').style.width = Math.min(100, (stats.total / 50) * 100) + '%';
+        document.getElementById('scoreProgress').style.width = stats.avgScore + '%';
+        document.getElementById('bestProgress').style.width = stats.bestScore + '%';
+        document.getElementById('streakProgress').style.width = Math.min(100, (stats.streak / 30) * 100) + '%';
+
+        // 游戏分布
+        const total = stats.total || 1;
+        const gameHtml = `
+            <div style="margin-bottom: 8px;">
+                <span>🎯 舒尔特方格</span>
+                <div class="progress-bar-container"><div class="progress-fill" style="width: ${(stats.gameCount.schulte / total) * 100}%; background:#2d6a4f"></div></div>
+                <span style="font-size: 11px;">${stats.gameCount.schulte} 次 (${Math.round((stats.gameCount.schulte / total) * 100)}%)</span>
+            </div>
+            <div style="margin-bottom: 8px;">
+                <span>🎧 抗干扰训练</span>
+                <div class="progress-bar-container"><div class="progress-fill" style="width: ${(stats.gameCount.anti / total) * 100}%; background:#c9aa8a"></div></div>
+                <span style="font-size: 11px;">${stats.gameCount.anti} 次 (${Math.round((stats.gameCount.anti / total) * 100)}%)</span>
+            </div>
+            <div>
+                <span>🚀 执行功能</span>
+                <div class="progress-bar-container"><div class="progress-fill" style="width: ${(stats.gameCount.exec / total) * 100}%; background:#8ba888"></div></div>
+                <span style="font-size: 11px;">${stats.gameCount.exec} 次 (${Math.round((stats.gameCount.exec / total) * 100)}%)</span>
+            </div>
+        `;
+        document.getElementById('gameDistribution').innerHTML = gameHtml;
+    }
+
+    function performAIAssessment() {
+        const stats = calculateStats();
+
+        // 计算各维度得分
+        let attentionScore = Math.min(100, Math.max(0, stats.avgScore));
+        let speedScore = Math.min(100, Math.max(0, 60 + stats.bestScore / 2));
+        let trendScore = 50;
+
+        if (stats.progress > 10) trendScore = 85;
+        else if (stats.progress > 5) trendScore = 75;
+        else if (stats.progress > 0) trendScore = 65;
+        else if (stats.progress < -5) trendScore = 35;
+        else if (stats.progress < -10) trendScore = 25;
+        else trendScore = 50;
+
+        // 更新报告
+        document.getElementById('attentionScore').innerHTML = attentionScore;
+        document.getElementById('speedScore').innerHTML = speedScore;
+        document.getElementById('trendScore').innerHTML = trendScore;
+
+        document.getElementById('attentionBar').style.width = attentionScore + '%';
+        document.getElementById('speedBar').style.width = speedScore + '%';
+        document.getElementById('trendBar').style.width = trendScore + '%';
+
+        const getLevel = (score) => {
+            if (score >= 85) return '优秀 🌟';
+            if (score >= 70) return '良好 👍';
+            if (score >= 55) return '一般 📌';
+            return '待提升 💪';
+        };
+
+        document.getElementById('attentionLevel').innerHTML = getLevel(attentionScore);
+        document.getElementById('speedLevel').innerHTML = getLevel(speedScore);
+        document.getElementById('trendLevel').innerHTML = stats.progress > 0 ? `进步 ${stats.progress}% 📈` : (stats.progress < 0 ? `退步 ${Math.abs(stats.progress)}% 📉` : '平稳 →');
+
+        // 仅使用当前账户的真实历史记录进行个人对比
+        const userScore = attentionScore;
+        const personalBest = stats.bestScore;
+        const recentAverage = stats.recentAvg;
+
+        document.getElementById('userCompareBar').style.width = userScore + '%';
+        document.getElementById('personalBestBar').style.width = personalBest + '%';
+        document.getElementById('recentAverageBar').style.width = recentAverage + '%';
+
+        document.getElementById('userScoreVal').innerHTML = userScore + '分';
+        document.getElementById('personalBestVal').innerHTML = personalBest + '分';
+        document.getElementById('recentAverageVal').innerHTML = recentAverage + '分';
+
+        let rankMsg = '';
+        if (!stats.total) {
+            rankMsg = '完成并保存第一次真实训练后，这里才会生成个人对比。';
+        } else if (recentAverage > userScore) {
+            rankMsg = `最近5次平均 ${recentAverage} 分，比历史平均高 ${recentAverage - userScore} 分。`;
+        } else if (recentAverage < userScore) {
+            rankMsg = `最近5次平均 ${recentAverage} 分，比历史平均低 ${userScore - recentAverage} 分。`;
+        } else {
+            rankMsg = `最近5次平均与历史平均一致，均为 ${userScore} 分。`;
+        }
+        document.getElementById('rankMessage').innerHTML = rankMsg;
+
+        // 生成建议
+        const suggestions = [];
+
+        if (stats.total < 10) {
+            suggestions.push('📌 训练次数较少，建议每周至少训练3-5次');
+        }
+
+        if (attentionScore < 70) {
+            suggestions.push('🎯 注意力得分偏低，建议每天做舒尔特方格训练15分钟');
+        }
+
+        if (speedScore < 70) {
+            suggestions.push('⚡ 反应速度有待提升，抗干扰训练可以有效改善');
+        }
+
+        if (stats.gameCount.schulte < stats.gameCount.anti && stats.gameCount.schulte < stats.gameCount.exec) {
+            suggestions.push('🎯 舒尔特方格训练较少，这是提升专注力的基础训练');
+        }
+
+        if (stats.streak < 3 && stats.total > 0) {
+            suggestions.push('🔥 连续训练中断了，重新建立训练习惯很重要');
+        }
+
+        if (stats.progress > 5) {
+            suggestions.push('📈 进步明显！继续保持训练节奏，挑战更高难度');
+        } else if (stats.progress < -5) {
+            suggestions.push('📉 最近成绩有所下滑，建议检查训练状态或适当休息');
+        }
+
+        if (suggestions.length === 0) {
+            suggestions.push('🎉 各项指标良好！可以尝试限时挑战模式获得双倍经验');
+            suggestions.push('🏆 继续保持训练，争取达到优秀水平');
+        }
+
+        suggestions.push('💡 每次训练后记录感受，有助于发现最佳训练状态');
+
+        document.getElementById('suggestions').innerHTML = suggestions.map(s =>
+            `<div class="suggestion-item"><span>🔹</span> ${s}</div>`
+        ).join('');
+
+        document.getElementById('accuracyBadge').innerHTML = `基于 ${stats.total} 次真实训练数据`;
+    }
+
+    async function startEvaluation() {
+        await dataLoaded;
+        updateDashboard();
+        const btn = document.getElementById('evaluateBtn');
+        btn.disabled = true;
+        btn.innerHTML = '⏳ 分析中...';
+
+        setTimeout(() => {
+            performAIAssessment();
+            document.getElementById('reportCard').style.display = 'block';
+            btn.disabled = false;
+            btn.innerHTML = '🔍 开始AI动态评估';
+
+            // 滚动到报告
+            document.getElementById('reportCard').scrollIntoView({ behavior: 'smooth' });
+        }, 1000);
+    }
+
+    // 初始化
+    const dataLoaded = loadData();
+    dataLoaded.then(updateDashboard);
+
+    document.getElementById('evaluateBtn').onclick = startEvaluation;
+})();
+</script>
+</body>
+</html>

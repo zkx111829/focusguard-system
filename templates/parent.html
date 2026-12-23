@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusGuard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+    font-family:-apple-system,'Segoe UI','PingFang SC','Helvetica Neue',sans-serif;
+    background:#f5f0ea;color:#2d6a4f;min-height:100vh;
+    padding:16px;
+}
+.card{max-width:900px;margin:0 auto}
+</style>
+</head>
+<body>
+<!-- parent.html - 家长智库页面内容 -->
+<div>
+    <div class="card" style="background: rgba(255, 255, 255, 0.95); border-radius: 2rem; padding: 1.8rem; margin-bottom: 1.5rem;">
+        <h2 class="section-title" style="font-size: 1.5rem; color: #1e3a5f; margin-bottom: 1.5rem; border-bottom: 3px solid #ffcd7e; display: inline-block;">👪 家庭支持 · 家长智库</h2>
+
+        <div class="knowledge-tabs" style="display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid #cbdae6; flex-wrap: wrap;">
+            <div class="tab active" onclick="loadKnowledge('basic')" style="padding: 10px 20px; cursor: pointer; border-radius: 30px 30px 0 0;">📖 基础知识层</div>
+            <div class="tab" onclick="loadKnowledge('behavior')" style="padding: 10px 20px; cursor: pointer; border-radius: 30px 30px 0 0;">🧠 行为管理方法</div>
+            <div class="tab" onclick="loadKnowledge('policy')" style="padding: 10px 20px; cursor: pointer; border-radius: 30px 30px 0 0;">📜 政策与资源</div>
+        </div>
+
+        <div id="knowledgePanel" class="knowledge-content" style="background: #f9fafc; border-radius: 1.2rem; padding: 20px; max-height: 400px; overflow-y: auto;">
+            <p>加载中...</p>
+        </div>
+    </div>
+
+    <div class="card" style="background: rgba(255, 255, 255, 0.95); border-radius: 2rem; padding: 1.8rem; margin-bottom: 1.5rem;">
+        <h2 class="section-title" style="font-size: 1.5rem; color: #1e3a5f; margin-bottom: 1.5rem; border-bottom: 3px solid #ffcd7e; display: inline-block;">💬 专家咨询 · 教师沟通平台</h2>
+
+        <textarea id="msgContent" rows="3" style="width:100%; padding:15px; border-radius:20px; border:1px solid #ddd; font-size:1rem;" placeholder="向专家留言或上传训练数据问题..."></textarea>
+        <button class="btn btn-sm" style="margin-top:15px; width:auto; padding:12px 30px; background:#3b7cbf; color:white; border:none; border-radius:30px; cursor:pointer;" onclick="sendMessage()">📨 发送咨询 · 24h内反馈</button>
+
+        <div style="margin-top:25px;">
+            <h3 style="margin-bottom:15px;">📝 历史咨询记录</h3>
+            <div id="messagesContainer" style="max-height:300px; overflow-y:auto;">
+                <div style="color:#999; text-align:center; padding:20px;">暂无咨询记录</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="background: rgba(255, 255, 255, 0.95); border-radius: 2rem; padding: 1.8rem;">
+        <h2 class="section-title" style="font-size: 1.5rem; color: #1e3a5f; margin-bottom: 1.5rem; border-bottom: 3px solid #ffcd7e; display: inline-block;">📄 训练报告</h2>
+        <button class="btn btn-sm" style="width:auto; padding:12px 30px; background:#3b7cbf; color:white; border:none; border-radius:30px; cursor:pointer;" onclick="alert('报告生成功能开发中')">📊 生成儿童训练报告</button>
+        <div id="reportPreview" class="feedback" style="margin-top:15px; padding:12px; border-radius:60px; background:#ecfdf5; text-align:center;">点击按钮生成训练报告</div>
+    </div>
+</div>
+
+<style>
+    .card {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 2rem;
+        padding: 1.8rem;
+        margin-bottom: 1.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+    }
+    .tab {
+        padding: 10px 20px;
+        cursor: pointer;
+        border-radius: 30px 30px 0 0;
+        transition: 0.2s;
+    }
+    .tab:hover {
+        background: #eef3fc;
+    }
+    .tab.active {
+        background: #eef3fc;
+        border-bottom: 3px solid #3b7cbf;
+        color: #3b7cbf;
+    }
+    .knowledge-content h3 {
+        color: #1e3a5f;
+        margin: 15px 0 10px 0;
+    }
+    .knowledge-content p {
+        line-height: 1.6;
+        color: #333;
+    }
+    .knowledge-content hr {
+        margin: 15px 0;
+        border-color: #e2e8f0;
+    }
+</style>
+
+</body>
+</html>

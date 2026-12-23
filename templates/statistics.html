@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据分析 · FocusGuard</title>
+<script src="{{ url_for('static', filename='js/chart.min.js') }}"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --navy:#243f56;--blue:#3d7a9a;--cyan:#5aa8c4;--sky:#eaf4fb;
+  --surface:#fff;--soft:#f7fafd;--line:rgba(61,122,154,.11);--muted:rgba(45,90,122,.56);
+  --shadow:0 14px 38px rgba(52,100,129,.08);
+}
+body{min-height:100vh;background:radial-gradient(circle at 90% 0%,rgba(90,168,196,.14),transparent 30%),linear-gradient(180deg,#f7fafd,#f1f7fb)!important;padding:22px;padding-bottom:140px;color:var(--navy);font-family:-apple-system,'Segoe UI','PingFang SC',sans-serif!important}
+.analytics-shell{max-width:1240px;margin:0 auto;position:relative}
+.dashboard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:16px;flex-wrap:wrap}
+.eyebrow{font-size:10px;font-weight:700;letter-spacing:2px;color:var(--cyan);margin-bottom:7px}
+.dashboard-title{font-size:27px;font-weight:750;letter-spacing:.5px;color:var(--navy)}
+.dashboard-subtitle{font-size:12px;line-height:1.7;color:var(--muted);margin-top:7px;max-width:670px}
+.head-actions{display:flex;gap:8px;flex-wrap:wrap}
+.dashboard-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 14px;border-radius:11px;border:1px solid #d5e3ec;background:#fff;color:var(--blue);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:.18s}
+.dashboard-btn:hover{background:#eef7fb;border-color:rgba(90,168,196,.42);transform:translateY(-1px)}
+.dashboard-btn.primary{background:linear-gradient(135deg,var(--cyan),var(--blue));border-color:transparent;color:#fff;box-shadow:0 7px 18px rgba(61,122,154,.18)}
+.dashboard-btn svg{width:14px;height:14px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(255,255,255,.86);border:1px solid var(--line);border-radius:15px;padding:10px 12px;margin-bottom:14px;backdrop-filter:blur(14px);flex-wrap:wrap}
+.range-tabs{display:flex;gap:5px;background:#edf5f9;border-radius:11px;padding:4px}
+.range-btn{border:none;border-radius:8px;background:transparent;color:var(--muted);padding:7px 13px;font:inherit;font-size:11px;font-weight:600;cursor:pointer;transition:.18s}
+.range-btn.active{background:#fff;color:var(--blue);box-shadow:0 3px 10px rgba(61,122,154,.12)}
+.toolbar-meta{display:flex;align-items:center;gap:12px;font-size:10px;color:var(--muted);flex-wrap:wrap}
+.data-source{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--blue)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#59a277;box-shadow:0 0 0 4px rgba(89,162,119,.1)}
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:11px;margin-bottom:14px}
+.kpi-card{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:15px;box-shadow:0 8px 24px rgba(61,122,154,.05);min-height:120px}
+.kpi-card::after{content:"";position:absolute;right:-18px;top:-20px;width:75px;height:75px;border-radius:50%;background:rgba(90,168,196,.08)}
+.kpi-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kpi-label{font-size:10px;color:var(--muted);font-weight:600}
+.kpi-icon{width:27px;height:27px;border-radius:9px;background:#eaf4fb;color:var(--blue);display:flex;align-items:center;justify-content:center}
+.kpi-icon svg{width:14px;height:14px}
+.kpi-value{font-size:27px;font-weight:750;color:var(--navy);letter-spacing:-.3px;margin-top:12px;font-variant-numeric:tabular-nums}
+.kpi-value small{font-size:11px;color:var(--muted);font-weight:500;margin-left:3px}
+.kpi-meta{font-size:9px;color:var(--muted);margin-top:5px;display:flex;align-items:center;gap:5px}
+.delta{font-weight:700;color:#4b9270}.delta.down{color:#b56060}.delta.flat{color:var(--muted)}
+.insight-card{display:flex;align-items:center;justify-content:space-between;gap:18px;background:linear-gradient(125deg,#e9f5fa,#f8fcfd 58%,#eef7fb);border:1px solid rgba(90,168,196,.16);border-radius:18px;padding:15px 18px;margin-bottom:14px;box-shadow:0 8px 25px rgba(61,122,154,.05)}
+.insight-main{display:flex;gap:12px;align-items:flex-start}
+.insight-mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,var(--cyan),var(--blue));display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0}
+.insight-mark svg{width:17px;height:17px}
+.insight-label{font-size:9px;letter-spacing:1.4px;color:var(--cyan);font-weight:700;margin-bottom:4px}
+.insight-title{font-size:14px;font-weight:700;color:var(--navy)}
+.insight-text{font-size:11px;line-height:1.6;color:var(--muted);margin-top:3px}
+.insight-badges{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.insight-chip{background:rgba(255,255,255,.82);border:1px solid rgba(61,122,154,.09);border-radius:999px;color:var(--blue);padding:5px 9px;font-size:9px;white-space:nowrap}
+.analytics-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:12px;margin-bottom:12px}
+.analytics-panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);min-width:0}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.panel-title{font-size:14px;font-weight:700;color:var(--navy)}
+.panel-sub{font-size:9px;color:var(--muted);margin-top:3px;line-height:1.5}
+.panel-tag{font-size:9px;color:var(--blue);background:#eef7fb;border-radius:999px;padding:4px 8px;white-space:nowrap}
+.panel-action{border:1px solid #d8e5ed;background:#fff;color:var(--muted);border-radius:999px;padding:5px 9px;font:inherit;font-size:9px;cursor:pointer}
+.panel-action.active{background:#eaf4fb;color:var(--blue);border-color:rgba(90,168,196,.28)}
+.chart-frame{position:relative;height:286px}
+.chart-frame.small{height:235px}
+.chart-frame canvas{width:100%!important;height:100%!important}
+.chart-empty{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:6px;background:rgba(255,255,255,.72);border-radius:12px;color:var(--muted);font-size:11px;text-align:center}
+.chart-empty strong{color:var(--blue);font-size:13px}
+.is-empty .chart-empty{display:flex}
+.is-empty canvas{opacity:.15}
+.lower-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.deep-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,.9fr);gap:12px;margin-bottom:12px}
+.heatmap-wrap{overflow-x:auto;padding:6px 2px 2px}
+.heatmap-grid{display:grid;grid-template-columns:repeat(12,minmax(14px,1fr));grid-template-rows:repeat(7,14px);grid-auto-flow:column;gap:4px;min-width:390px}
+.heat-cell{width:100%;height:14px;border-radius:3px;background:#edf3f6;transition:.15s;border:1px solid transparent}
+.heat-cell:hover{transform:scale(1.25);border-color:rgba(61,122,154,.28)}
+.heat-cell.level-1{background:#d8edf5}.heat-cell.level-2{background:#acd5e4}.heat-cell.level-3{background:#73b3ca}.heat-cell.level-4{background:#3d7a9a}
+.heat-legend{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:10px;font-size:8px;color:var(--muted)}
+.heat-legend span{width:10px;height:10px;border-radius:2px;display:inline-block}
+.goal-card{display:flex;flex-direction:column;justify-content:space-between;min-height:235px}
+.goal-main{display:flex;align-items:center;gap:17px;margin:6px 0 10px}
+.goal-ring{--goal-progress:0deg;width:106px;height:106px;border-radius:50%;background:conic-gradient(var(--cyan) var(--goal-progress),#e9f2f6 0);display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative}
+.goal-ring::before{content:"";position:absolute;inset:10px;border-radius:50%;background:#fff}
+.goal-ring-content{position:relative;z-index:1;text-align:center}
+.goal-ring-value{font-size:23px;font-weight:750;color:var(--blue)}
+.goal-ring-label{font-size:8px;color:var(--muted);margin-top:1px}
+.goal-copy strong{display:block;font-size:14px;color:var(--navy);margin-bottom:5px}
+.goal-copy p{font-size:10px;line-height:1.6;color:var(--muted)}
+.goal-controls{display:flex;align-items:center;gap:8px;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;font-size:9px;color:var(--muted)}
+.goal-controls input{width:52px;border:1px solid #d7e4ec!important;border-radius:8px;padding:5px;text-align:center;font-size:10px}
+.ability-list{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.ability-row{display:grid;grid-template-columns:105px 1fr 44px;align-items:center;gap:9px;font-size:10px}
+.ability-name{color:var(--navy);font-weight:600}
+.ability-track{height:7px;background:#eaf2f7;border-radius:999px;overflow:hidden}
+.ability-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--cyan),var(--blue));width:0;transition:width .7s ease}
+.ability-value{text-align:right;color:var(--blue);font-weight:700}
+.composition-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px}
+.composition-item{background:var(--soft);border-radius:10px;padding:8px;text-align:center}
+.composition-value{font-size:14px;font-weight:700;color:var(--blue)}
+.composition-label{font-size:8px;color:var(--muted);margin-top:2px}
+.records-panel{padding:16px}
+.records-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.record-filter{border:1px solid #d7e4ec;background:#fff;color:var(--blue);border-radius:9px;padding:6px 9px;font:inherit;font-size:10px}
+.record-table-wrap{overflow:auto}
+.analytics-table{width:100%;border-collapse:separate;border-spacing:0;min-width:620px}
+.analytics-table th{text-align:left;background:#f7fafd;color:var(--muted);font-size:9px;letter-spacing:.4px;font-weight:600;padding:9px 10px;border-bottom:1px solid var(--line)}
+.analytics-table th:first-child{border-radius:9px 0 0 9px}.analytics-table th:last-child{border-radius:0 9px 9px 0}
+.analytics-table td{padding:10px;border-bottom:1px solid rgba(61,122,154,.07);font-size:10px;color:var(--navy);vertical-align:middle}
+.analytics-table tr:last-child td{border-bottom:none}
+.analytics-table tbody tr:hover td{background:#f8fcfe}
+.game-pill{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.game-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.score-chip{display:inline-flex;align-items:center;justify-content:center;min-width:38px;padding:4px 7px;border-radius:999px;background:#eaf4fb;color:var(--blue);font-weight:700}
+.score-chip.high{background:#e8f5ee;color:#387a56}.score-chip.low{background:#fdf0f0;color:#a84f4f}
+.detail-button{border:none;background:#edf6fa;color:var(--blue);border-radius:7px;padding:5px 8px;font:inherit;font-size:9px;cursor:pointer}
+.detail-button:hover{background:#dceef6}
+.record-empty{text-align:center;padding:34px 16px;color:var(--muted);font-size:11px}
+.empty-dashboard{display:none;background:#fff;border:1px dashed rgba(61,122,154,.22);border-radius:18px;padding:30px;text-align:center;margin-bottom:12px}
+.empty-dashboard.show{display:block}
+.empty-dashboard h3{font-size:15px;color:var(--navy);margin-bottom:7px}
+.empty-dashboard p{font-size:11px;line-height:1.7;color:var(--muted);max-width:520px;margin:0 auto 14px}
+.report-modal{position:fixed;inset:0;background:rgba(28,48,64,.42);backdrop-filter:blur(5px);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px}
+.report-modal.show{display:flex}
+.report-dialog{width:min(620px,94vw);max-height:86vh;overflow:auto;background:#fff;border-radius:22px;padding:22px;box-shadow:0 24px 70px rgba(26,51,69,.22)}
+.report-dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:15px}
+.report-dialog h3{font-size:18px;color:var(--navy)}
+.report-close{border:none;background:#eef5f9;color:var(--blue);width:28px;height:28px;border-radius:50%;cursor:pointer}
+.report-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.report-summary-item{background:#f7fafd;border-radius:11px;padding:10px;text-align:center}
+.report-summary-item strong{display:block;font-size:17px;color:var(--blue)}
+.report-summary-item span{font-size:9px;color:var(--muted)}
+.report-copy{font-size:11px;line-height:1.75;color:var(--muted);background:#eef7fb;border-radius:12px;padding:12px;margin-top:10px}
+.detail-list{display:grid;gap:8px;margin-top:12px}
+.detail-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f8fbfd;border-radius:10px;padding:9px 11px;font-size:10px}
+.detail-row span{color:var(--muted)}.detail-row strong{color:var(--blue);text-align:right}
+.report-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+@media(max-width:980px){
+  .kpi-grid{grid-template-columns:repeat(3,1fr)}
+  .analytics-grid{grid-template-columns:1fr}
+  .lower-grid{grid-template-columns:1fr}
+  .deep-grid{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  body{padding:14px;padding-bottom:145px}
+  .dashboard-title{font-size:23px}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .kpi-card:last-child{grid-column:span 2}
+  .insight-card{align-items:flex-start;flex-direction:column}
+  .insight-badges{justify-content:flex-start}
+  .chart-frame{height:250px}
+  .composition-kpis{grid-template-columns:repeat(3,1fr)}
+  .report-summary{grid-template-columns:1fr 1fr}
+}
+</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/blue-white-theme.css') }}">
+</head>
+<body>
+<div class="analytics-shell">
+  <header class="dashboard-head">
+    <div>
+      <div class="eyebrow">FOCUSGUARD · LEARNING ANALYTICS</div>
+      <h1 class="dashboard-title">训练数据仪表盘</h1>
+      <p class="dashboard-subtitle">汇总训练频率、专注表现与能力结构，识别优势、波动和下一阶段训练重点。</p>
+    </div>
+    <div class="head-actions">
+      <button class="dashboard-btn" id="refreshBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 1 0-2 5.3"/><path d="M20 4v7h-7"/></svg>
+        刷新数据
+      </button>
+      <button class="dashboard-btn" id="exportBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        导出 CSV
+      </button>
+      <button class="dashboard-btn primary" id="reportBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v5h5"/><path d="M8 13h8M8 17h6"/></svg>
+        生成报告
+      </button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="range-tabs" id="rangeTabs">
+      <button class="range-btn" data-days="7">近7天</button>
+      <button class="range-btn active" data-days="30">近30天</button>
+      <button class="range-btn" data-days="90">近90天</button>
+    </div>
+    <div class="toolbar-meta">
+      <span class="data-source"><span class="status-dot" id="sourceDot"></span><span id="sourceText">正在读取训练数据</span></span>
+      <span id="updatedText">—</span>
+    </div>
+  </div>
+
+  <div class="empty-dashboard" id="emptyDashboard">
+    <h3>还没有可分析的真实训练记录</h3>
+    <p>完成并在训练结束后保存一次训练，系统才会根据该账户的真实使用记录生成趋势、能力画像和训练建议。</p>
+    <button class="dashboard-btn primary" id="emptyStartBtn">去开始训练</button>
+  </div>
+
+  <section class="kpi-grid">
+    <article class="kpi-card">
+      <div class="kpi-top"><span class="kpi-label">训练次数</span><span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v14H4z"/><path d="m8 12 2.5 2.5L16 9"/></svg></span></div>
+      <div class="kpi-value" id="kpiSessions">0<small>次</small></div>
+      <div class="kpi-meta" id="kpiSessionsMeta">—</div>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-top"><span class="kpi-label">训练时长</span><span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div>
+      <div class="kpi-value" id="kpiMinutes">0<small>分钟</small></div>
+      <div class="kpi-meta" id="kpiMinutesMeta">—</div>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-top"><span class="kpi-label">平均得分</span><span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 16 5-5 4 3 7-8"/><path d="M15 6h5v5"/></svg></span></div>
+      <div class="kpi-value" id="kpiAvg">0<small>分</small></div>
+      <div class="kpi-meta" id="kpiAvgMeta">—</div>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-top"><span class="kpi-label">最高得分</span><span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg></span></div>
+      <div class="kpi-value" id="kpiBest">0<small>分</small></div>
+      <div class="kpi-meta" id="kpiBestMeta">当前周期最佳表现</div>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-top"><span class="kpi-label">活跃天数</span><span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span></div>
+      <div class="kpi-value" id="kpiActive">0<small>天</small></div>
+      <div class="kpi-meta" id="kpiActiveMeta">—</div>
+    </article>
+  </section>
+
+  <section class="insight-card">
+    <div class="insight-main">
+      <div class="insight-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M8.5 14.5A7 7 0 1 1 15.5 14.5c-.9.7-1.5 1.5-1.5 2.5h-4c0-1-.6-1.8-1.5-2.5Z"/></svg></div>
+      <div>
+        <div class="insight-label">智能洞察</div>
+        <div class="insight-title" id="insightTitle">正在分析训练数据</div>
+        <div class="insight-text" id="insightText">系统会综合近期趋势、能力结构和训练频率生成提示。</div>
+      </div>
+    </div>
+    <div class="insight-badges" id="insightBadges"></div>
+  </section>
+
+  <section class="analytics-grid">
+    <article class="analytics-panel">
+      <div class="panel-head">
+        <div><div class="panel-title">训练趋势</div><div class="panel-sub">每日平均得分与训练频次</div></div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="panel-action" id="comparePrevBtn">对比上周期</button>
+          <span class="panel-tag" id="trendTag">30日视图</span>
+        </div>
+      </div>
+      <div class="chart-frame" id="trendFrame">
+        <canvas id="trendChart"></canvas>
+        <div class="chart-empty"><strong>暂无趋势数据</strong><span>保存训练记录后自动生成</span></div>
+      </div>
+    </article>
+    <article class="analytics-panel">
+      <div class="panel-head">
+        <div><div class="panel-title">能力画像</div><div class="panel-sub">三类训练的平均表现对比</div></div>
+        <span class="panel-tag">综合能力</span>
+      </div>
+      <div class="chart-frame small" id="radarFrame">
+        <canvas id="radarChart"></canvas>
+        <div class="chart-empty"><strong>暂无能力数据</strong><span>完成不同训练后会形成能力画像</span></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="deep-grid">
+    <article class="analytics-panel">
+      <div class="panel-head">
+        <div><div class="panel-title">训练活跃热力图</div><div class="panel-sub">近 12 周每日训练频次，颜色越深表示训练越密集</div></div>
+        <span class="panel-tag" id="heatmapTag">近12周</span>
+      </div>
+      <div class="heatmap-wrap"><div class="heatmap-grid" id="heatmapGrid"></div></div>
+      <div class="heat-legend">较少 <span style="background:#edf3f6"></span><span style="background:#d8edf5"></span><span style="background:#acd5e4"></span><span style="background:#73b3ca"></span><span style="background:#3d7a9a"></span> 较多</div>
+    </article>
+    <article class="analytics-panel goal-card">
+      <div>
+        <div class="panel-head">
+          <div><div class="panel-title">每周训练目标</div><div class="panel-sub">保持稳定训练节奏</div></div>
+          <span class="panel-tag">目标管理</span>
+        </div>
+        <div class="goal-main">
+          <div class="goal-ring" id="goalRing">
+            <div class="goal-ring-content"><div class="goal-ring-value" id="goalPercent">0%</div><div class="goal-ring-label">本周完成</div></div>
+          </div>
+          <div class="goal-copy">
+            <strong id="goalTitle">本周已完成 0 次</strong>
+            <p id="goalText">设置一个可实现的目标，系统会跟踪本周完成进度。</p>
+          </div>
+        </div>
+      </div>
+      <div class="goal-controls">
+        <span>每周目标次数</span>
+        <input type="number" id="goalInput" min="1" max="21" value="5">
+      </div>
+    </article>
+  </section>
+
+  <section class="lower-grid">
+    <article class="analytics-panel">
+      <div class="panel-head">
+        <div><div class="panel-title">训练构成</div><div class="panel-sub">不同训练类型的占比</div></div>
+        <span class="panel-tag">类型分布</span>
+      </div>
+      <div class="chart-frame small" id="distributionFrame">
+        <canvas id="distributionChart"></canvas>
+        <div class="chart-empty"><strong>暂无构成数据</strong><span>记录训练后查看类型占比</span></div>
+      </div>
+      <div class="composition-kpis">
+        <div class="composition-item"><div class="composition-value" id="typeSchulte">0</div><div class="composition-label">舒尔特次数</div></div>
+        <div class="composition-item"><div class="composition-value" id="typeAnti">0</div><div class="composition-label">抗干扰次数</div></div>
+        <div class="composition-item"><div class="composition-value" id="typeExec">0</div><div class="composition-label">执行功能次数</div></div>
+      </div>
+    </article>
+    <article class="analytics-panel">
+      <div class="panel-head">
+        <div><div class="panel-title">类型表现</div><div class="panel-sub">优势、短板与平均得分</div></div>
+        <span class="panel-tag">得分结构</span>
+      </div>
+      <div class="ability-list" id="abilityList"></div>
+    </article>
+    <article class="analytics-panel">
+      <div class="panel-head">
+        <div><div class="panel-title">得分分布</div><div class="panel-sub">不同得分区间的训练次数</div></div>
+        <span class="panel-tag">质量分布</span>
+      </div>
+      <div class="chart-frame small" id="scoreDistributionFrame">
+        <canvas id="scoreDistributionChart"></canvas>
+        <div class="chart-empty"><strong>暂无得分分布</strong><span>训练后自动生成</span></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="analytics-panel records-panel">
+    <div class="records-head">
+      <div><div class="panel-title">最近训练记录</div><div class="panel-sub">当前分析周期内的详细结果</div></div>
+      <select class="record-filter" id="typeFilter">
+        <option value="all">全部训练</option>
+        <option value="schulte">舒尔特方格</option>
+        <option value="anti">抗干扰训练</option>
+        <option value="exec">执行功能</option>
+        <option value="adaptive">自适应专注训练</option>
+      </select>
+    </div>
+    <div class="record-table-wrap">
+      <table class="analytics-table">
+        <thead><tr><th>日期 / 时间</th><th>训练类型</th><th>得分</th><th>训练时长</th><th>表现</th><th>详情</th></tr></thead>
+        <tbody id="recordBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div class="report-modal" id="recordModal">
+  <div class="report-dialog">
+    <div class="report-dialog-head">
+      <div><div class="eyebrow">SESSION DETAIL</div><h3 id="recordModalTitle">训练记录详情</h3></div>
+      <button class="report-close" id="closeRecordBtn">×</button>
+    </div>
+    <div id="recordModalContent"></div>
+    <div class="report-actions"><button class="dashboard-btn" id="closeRecordBtn2">关闭</button></div>
+  </div>
+</div>
+
+<div class="report-modal" id="reportModal">
+  <div class="report-dialog">
+    <div class="report-dialog-head">
+      <div><div class="eyebrow">PERFORMANCE SUMMARY</div><h3>训练分析报告</h3></div>
+      <button class="report-close" id="closeReportBtn">×</button>
+    </div>
+    <div id="reportContent"></div>
+    <div class="report-actions">
+      <button class="dashboard-btn" id="closeReportBtn2">关闭</button>
+      <button class="dashboard-btn primary" id="downloadPdfBtn">下载 PDF 报告</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const GAME_META={
+  schulte:{label:'舒尔特方格',skill:'视觉注意',color:'#5aa8c4'},
+  anti:{label:'抗干扰训练',skill:'抑制控制',color:'#4f8eae'},
+  exec:{label:'执行功能',skill:'任务切换',color:'#75b09c'},
+  adaptive:{label:'自适应专注训练',skill:'综合专注',color:'#8d9ece'}
+};
+const state={
+  records:[],
+  scope:null,
+  rangeDays:30,
+  updatedAt:'',
+  trendChart:null,
+  radarChart:null,
+  distributionChart:null,
+  scoreDistributionChart:null,
+  comparePrevious:false,
+  currentRangeRecords:[]
+};
+
+function parseDate(record){
+  if(!record.date)return new Date(0);
+  const [year,month,day]=record.date.split('-').map(Number);
+  return new Date(year,month-1,day);
+}
+
+function localDateKey(date){
+  return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
+}
+
+function average(values){
+  return values.length?values.reduce((sum,value)=>sum+value,0)/values.length:0;
+}
+
+function percentChange(current,previous){
+  if(!previous)return null;
+  return (current-previous)/previous*100;
+}
+
+function deltaHtml(value,suffix='%'){
+  if(value===null)return '<span class="delta flat">暂无可比数据</span>';
+  const cls=value>0.5?'delta':value<-0.5?'delta down':'delta flat';
+  const arrow=value>0.5?'↑':value<-0.5?'↓':'→';
+  return `<span class="${cls}">${arrow} ${Math.abs(value).toFixed(1)}${suffix}</span>`;
+}
+
+function getRangeRecords(days){
+  const today=new Date();
+  today.setHours(0,0,0,0);
+  const currentStart=new Date(today);
+  currentStart.setDate(today.getDate()-days+1);
+  const previousStart=new Date(today);
+  previousStart.setDate(today.getDate()-days*2+1);
+  const previousEnd=new Date(today);
+  previousEnd.setDate(today.getDate()-days);
+  const current=state.records.filter(record=>parseDate(record)>=currentStart&&parseDate(record)<=today);
+  const previous=state.records.filter(record=>parseDate(record)>=previousStart&&parseDate(record)<=previousEnd);
+  return {current,previous,currentStart,previousStart,previousEnd,today};
+}
+
+function summarize(records){
+  const totalSessions=records.length;
+  const totalDuration=records.reduce((sum,record)=>sum+Number(record.duration||0),0);
+  const scores=records.map(record=>Number(record.score||0));
+  return {
+    totalSessions,
+    totalDuration,
+    avgScore:average(scores),
+    bestScore:scores.length?Math.max(...scores):0,
+    activeDays:new Set(records.map(record=>record.date)).size
+  };
+}
+
+function setValue(id,value,suffix,decimals=0){
+  const element=document.getElementById(id);
+  const target=Number(value||0);
+  const duration=450;
+  const started=performance.now();
+  function frame(now){
+    const progress=Math.min(1,(now-started)/duration);
+    const eased=1-Math.pow(1-progress,3);
+    const current=target*eased;
+    element.innerHTML=current.toFixed(decimals)+(suffix?`<small>${suffix}</small>`:'');
+    if(progress<1)requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+function renderKpis(current,previous){
+  const currentSummary=summarize(current);
+  const previousSummary=summarize(previous);
+  setValue('kpiSessions',currentSummary.totalSessions,'次');
+  setValue('kpiMinutes',currentSummary.totalDuration/60,'分钟',currentSummary.totalDuration/60%1?1:0);
+  setValue('kpiAvg',currentSummary.avgScore,'分',currentSummary.avgScore%1?1:0);
+  setValue('kpiBest',currentSummary.bestScore,'分');
+  setValue('kpiActive',currentSummary.activeDays,'天');
+  document.getElementById('kpiSessionsMeta').innerHTML=deltaHtml(percentChange(currentSummary.totalSessions,previousSummary.totalSessions))+' 较上一周期';
+  document.getElementById('kpiMinutesMeta').innerHTML=deltaHtml(percentChange(currentSummary.totalDuration,previousSummary.totalDuration))+' 较上一周期';
+  document.getElementById('kpiAvgMeta').innerHTML=deltaHtml(percentChange(currentSummary.avgScore,previousSummary.avgScore))+' 较上一周期';
+  document.getElementById('kpiActiveMeta').textContent=`周期内 ${state.rangeDays} 天`;
+  return currentSummary;
+}
+
+function dailySeries(records,start,end){
+  const buckets={};
+  records.forEach(record=>{
+    if(!buckets[record.date])buckets[record.date]=[];
+    buckets[record.date].push(Number(record.score||0));
+  });
+  const dates=[];
+  const cursor=new Date(start);
+  while(cursor<=end){
+    const key=localDateKey(cursor);
+    dates.push({
+      key,
+      label:(cursor.getMonth()+1)+'/'+cursor.getDate(),
+      avg:buckets[key]?average(buckets[key]):null,
+      count:buckets[key]?buckets[key].length:0
+    });
+    cursor.setDate(cursor.getDate()+1);
+  }
+  return dates;
+}
+
+function setChartEmpty(frameId,isEmpty){
+  document.getElementById(frameId).classList.toggle('is-empty',isEmpty);
+}
+
+function renderTrend(records,previous,start,end,previousStart,previousEnd){
+  const daily=dailySeries(records,start,end);
+  const previousDaily=dailySeries(previous,previousStart,previousEnd);
+  setChartEmpty('trendFrame',records.length===0);
+  if(state.trendChart)state.trendChart.destroy();
+  if(records.length===0)return;
+  const canvas=document.getElementById('trendChart');
+  const ctx=canvas.getContext('2d');
+  const gradient=ctx.createLinearGradient(0,0,0,260);
+  gradient.addColorStop(0,'rgba(90,168,196,.28)');
+  gradient.addColorStop(1,'rgba(90,168,196,.01)');
+  const valid=daily.filter(item=>item.avg!==null).map(item=>item.avg);
+  const moving=valid.map((_,index)=>{
+    const sample=valid.slice(Math.max(0,index-2),index+1);
+    return average(sample);
+  });
+  let movingIndex=0;
+  const movingData=daily.map(item=>item.avg===null?null:moving[movingIndex++]);
+  state.trendChart=new Chart(ctx,{
+    data:{
+      labels:daily.map(item=>item.label),
+      datasets:[
+        {
+          type:'bar',label:'训练次数',data:daily.map(item=>item.count),yAxisID:'y1',
+          backgroundColor:'rgba(90,168,196,.14)',borderRadius:5,barPercentage:.56,
+          maxBarThickness:13,order:3
+        },
+        {
+          type:'line',label:'每日均分',data:daily.map(item=>item.avg),yAxisID:'y',
+          borderColor:'#3d7a9a',backgroundColor:gradient,borderWidth:2.6,tension:.35,
+          spanGaps:true,fill:true,pointRadius:0,pointHoverRadius:5,
+          pointBackgroundColor:'#fff',pointBorderColor:'#3d7a9a',pointBorderWidth:2,order:1
+        },
+        {
+          type:'line',label:'三段平滑',data:movingData,yAxisID:'y',
+          borderColor:'rgba(75,146,112,.72)',borderWidth:1.5,borderDash:[5,4],
+          tension:.35,spanGaps:true,fill:false,pointRadius:0,order:0
+        },
+        ...(state.comparePrevious?[{
+          type:'line',label:'上周期均分',data:previousDaily.map(item=>item.avg),yAxisID:'y',
+          borderColor:'rgba(132,151,166,.72)',backgroundColor:'transparent',borderWidth:1.5,
+          borderDash:[3,4],tension:.35,spanGaps:true,fill:false,pointRadius:0,order:2
+        }]:[])
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      animation:{duration:700,easing:'easeOutQuart'},
+      plugins:{
+        legend:{position:'top',align:'end',labels:{usePointStyle:true,boxWidth:6,boxHeight:6,padding:14,font:{size:10,family:'Segoe UI'}}},
+        tooltip:{backgroundColor:'rgba(35,59,77,.94)',padding:10,cornerRadius:9,titleFont:{size:10},bodyFont:{size:10},callbacks:{label:context=>context.dataset.label+': '+context.formattedValue+(context.dataset.yAxisID==='y'?'分':'次')}}
+      },
+      scales:{
+        x:{grid:{display:false},ticks:{maxTicksLimit:10,color:'rgba(45,90,122,.48)',font:{size:9}},border:{display:false}},
+        y:{min:0,max:100,position:'left',grid:{color:'rgba(61,122,154,.08)'},ticks:{stepSize:25,color:'rgba(45,90,122,.48)',font:{size:9}},border:{display:false}},
+        y1:{min:0,suggestedMax:4,position:'right',grid:{display:false},ticks:{precision:0,color:'rgba(45,90,122,.36)',font:{size:9}},border:{display:false}}
+      }
+    }
+  });
+}
+
+function typeAverages(records){
+  const output={};
+  Object.keys(GAME_META).forEach(type=>{
+    const scores=records.filter(record=>record.scene_type===type).map(record=>Number(record.score||0));
+    output[type]={avg:scores.length?average(scores):0,count:scores.length};
+  });
+  return output;
+}
+
+function renderRadar(records){
+  setChartEmpty('radarFrame',records.length===0);
+  if(state.radarChart)state.radarChart.destroy();
+  if(records.length===0)return;
+  const scores=typeAverages(records);
+  state.radarChart=new Chart(document.getElementById('radarChart'),{
+    type:'radar',
+    data:{
+      labels:Object.values(GAME_META).map(meta=>meta.skill),
+      datasets:[{
+        label:'平均得分',data:Object.keys(GAME_META).map(type=>scores[type].avg),
+        borderColor:'#4d8ba9',backgroundColor:'rgba(90,168,196,.17)',borderWidth:2,
+        pointBackgroundColor:'#fff',pointBorderColor:'#4d8ba9',pointBorderWidth:2,pointRadius:3
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(35,59,77,.94)',cornerRadius:8,callbacks:{label:context=>context.formattedValue+'分'}}},
+      scales:{r:{min:0,max:100,ticks:{display:false,stepSize:25},angleLines:{color:'rgba(61,122,154,.1)'},grid:{color:'rgba(61,122,154,.1)'},pointLabels:{color:'#3d7a9a',font:{size:10,weight:'600'}}}}
+    }
+  });
+}
+
+const centerTextPlugin={
+  id:'centerText',
+  afterDraw(chart,args,pluginOptions){
+    if(!pluginOptions||!pluginOptions.text)return;
+    const {ctx,chartArea}=chart;
+    const centerX=(chartArea.left+chartArea.right)/2;
+    const centerY=(chartArea.top+chartArea.bottom)/2;
+    ctx.save();
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='#243f56';ctx.font='700 20px Segoe UI';
+    ctx.fillText(pluginOptions.text,centerX,centerY-5);
+    ctx.fillStyle='rgba(45,90,122,.5)';ctx.font='9px Segoe UI';
+    ctx.fillText('训练总次数',centerX,centerY+14);
+    ctx.restore();
+  }
+};
+
+function renderDistribution(records){
+  setChartEmpty('distributionFrame',records.length===0);
+  if(state.distributionChart)state.distributionChart.destroy();
+  if(records.length===0)return;
+  const counts=Object.keys(GAME_META).map(type=>records.filter(record=>record.scene_type===type).length);
+  document.getElementById('typeSchulte').textContent=counts[0];
+  document.getElementById('typeAnti').textContent=counts[1];
+  document.getElementById('typeExec').textContent=counts[2];
+  state.distributionChart=new Chart(document.getElementById('distributionChart'),{
+    type:'doughnut',
+    data:{
+      labels:Object.values(GAME_META).map(meta=>meta.label),
+      datasets:[{data:counts,backgroundColor:Object.values(GAME_META).map(meta=>meta.color),borderWidth:4,borderColor:'#fff',hoverOffset:5}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,cutout:'68%',
+      plugins:{
+        legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:7,boxHeight:7,padding:12,font:{size:9}}},
+        tooltip:{backgroundColor:'rgba(35,59,77,.94)',cornerRadius:8},
+        centerText:{text:String(records.length)}
+      }
+    },
+    plugins:[centerTextPlugin]
+  });
+}
+
+function renderAbilities(records){
+  const scores=typeAverages(records);
+  const container=document.getElementById('abilityList');
+  container.innerHTML=Object.entries(GAME_META).map(([type,meta])=>{
+    const item=scores[type];
+    return `<div class="ability-row">
+      <span class="ability-name">${meta.label}</span>
+      <div class="ability-track"><div class="ability-fill" style="width:${Math.max(0,Math.min(100,item.avg))}%"></div></div>
+      <span class="ability-value">${item.count?Math.round(item.avg):'--'}</span>
+    </div>`;
+  }).join('');
+  if(!records.length){
+    document.getElementById('typeSchulte').textContent='0';
+    document.getElementById('typeAnti').textContent='0';
+    document.getElementById('typeExec').textContent='0';
+  }
+}
+
+function renderHeatmap(records){
+  const counts={};
+  records.forEach(record=>{counts[record.date]=(counts[record.date]||0)+1;});
+  const end=new Date();
+  end.setHours(0,0,0,0);
+  const start=new Date(end);
+  start.setDate(end.getDate()-83);
+  const grid=document.getElementById('heatmapGrid');
+  grid.innerHTML='';
+  let active=0;
+  let total=0;
+  for(let index=0;index<84;index++){
+    const date=new Date(start);
+    date.setDate(start.getDate()+index);
+    const key=localDateKey(date);
+    const count=counts[key]||0;
+    if(count)active++;
+    total+=count;
+    const cell=document.createElement('div');
+    const level=count===0?0:count===1?1:count===2?2:count===3?3:4;
+    cell.className='heat-cell'+(level?' level-'+level:'');
+    cell.title=`${key} · ${count} 次训练`;
+    grid.appendChild(cell);
+  }
+  document.getElementById('heatmapTag').textContent=`${active}天活跃 · ${total}次`;
+}
+
+function getWeekStart(){
+  const now=new Date();
+  now.setHours(0,0,0,0);
+  const offset=(now.getDay()+6)%7;
+  now.setDate(now.getDate()-offset);
+  return now;
+}
+
+function renderGoal(records){
+  const stored=Number(localStorage.getItem('focusguard_weekly_goal')||5);
+  const goal=Math.max(1,Math.min(21,stored));
+  const input=document.getElementById('goalInput');
+  if(document.activeElement!==input)input.value=goal;
+  const start=getWeekStart();
+  const end=new Date(start);
+  end.setDate(start.getDate()+6);
+  const weekRecords=records.filter(record=>{
+    const date=parseDate(record);
+    return date>=start&&date<=end;
+  });
+  const count=weekRecords.length;
+  const percent=Math.min(100,Math.round(count/goal*100));
+  document.getElementById('goalPercent').textContent=percent+'%';
+  document.getElementById('goalTitle').textContent=`本周已完成 ${count} 次`;
+  document.getElementById('goalText').textContent=count>=goal
+    ?'本周目标已经完成，可以保持轻松训练或挑战更高难度。'
+    :`距离目标还差 ${goal-count} 次，建议安排短时训练保持节奏。`;
+  const ring=document.getElementById('goalRing');
+  ring.style.setProperty('--goal-progress',(percent*3.6)+'deg');
+}
+
+function renderScoreDistribution(records){
+  setChartEmpty('scoreDistributionFrame',records.length===0);
+  if(state.scoreDistributionChart)state.scoreDistributionChart.destroy();
+  if(records.length===0)return;
+  const bins=[0,0,0,0,0];
+  records.forEach(record=>{
+    const score=Number(record.score||0);
+    if(score<60)bins[0]++;
+    else if(score<70)bins[1]++;
+    else if(score<80)bins[2]++;
+    else if(score<90)bins[3]++;
+    else bins[4]++;
+  });
+  state.scoreDistributionChart=new Chart(document.getElementById('scoreDistributionChart'),{
+    type:'bar',
+    data:{
+      labels:['<60','60-69','70-79','80-89','90+'],
+      datasets:[{
+        data:bins,backgroundColor:['#d8e5ec','#b8d7e4','#8fc4d7','#65a7bf','#3d7a9a'],
+        borderRadius:7,barPercentage:.68,maxBarThickness:30
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(35,59,77,.94)',cornerRadius:8,callbacks:{label:context=>context.formattedValue+' 次训练'}}},
+      scales:{
+        x:{grid:{display:false},border:{display:false},ticks:{font:{size:9},color:'rgba(45,90,122,.48)'}},
+        y:{beginAtZero:true,grid:{color:'rgba(61,122,154,.08)'},border:{display:false},ticks:{precision:0,font:{size:9},color:'rgba(45,90,122,.48)'}}
+      }
+    }
+  });
+}
+
+function renderInsights(records,summary){
+  const title=document.getElementById('insightTitle');
+  const text=document.getElementById('insightText');
+  const badges=document.getElementById('insightBadges');
+  if(!records.length){
+    title.textContent='等待第一组训练数据';
+    text.textContent='完成训练并保存后，系统将自动识别趋势、优势训练和需要加强的能力。';
+    badges.innerHTML='<span class="insight-chip">真实数据分析</span>';
+    return;
+  }
+  const sorted=[...records].sort((a,b)=>parseDate(a)-parseDate(b));
+  const half=Math.max(1,Math.floor(sorted.length/2));
+  const early=average(sorted.slice(0,half).map(record=>record.score));
+  const recent=average(sorted.slice(-half).map(record=>record.score));
+  const delta=percentChange(recent,early);
+  const typeStats=typeAverages(records);
+  const ranked=Object.entries(typeStats).filter(([,value])=>value.count).sort((a,b)=>b[1].avg-a[1].avg);
+  const strongest=ranked[0];
+  const weakest=ranked[ranked.length-1];
+  if(delta>3){
+    title.textContent='训练表现呈上升趋势';
+    text.textContent=`近期平均得分较前段提升 ${delta.toFixed(1)}%。${strongest?`${GAME_META[strongest[0]].label}是当前优势项目。`:''} 保持训练节奏，并逐步增加挑战难度。`;
+  }else if(delta<-3){
+    title.textContent='近期表现出现波动';
+    text.textContent=`近期平均得分较前段下降 ${Math.abs(delta).toFixed(1)}%。建议先恢复训练节奏，再针对${weakest?GAME_META[weakest[0]].label:'薄弱项目'}做短时强化。`;
+  }else{
+    title.textContent='整体状态保持稳定';
+    text.textContent=`平均得分 ${summary.avgScore.toFixed(1)} 分，周期内活跃 ${summary.activeDays} 天。可在稳定性的基础上挑战更高难度。`;
+  }
+  badges.innerHTML=[
+    strongest?`<span class="insight-chip">优势：${GAME_META[strongest[0]].skill}</span>`:'',
+    weakest?`<span class="insight-chip">重点：${GAME_META[weakest[0]].skill}</span>`:'',
+    `<span class="insight-chip">活跃 ${summary.activeDays} 天</span>`
+  ].join('');
+}
+
+function renderRecent(records){
+  const filter=document.getElementById('typeFilter').value;
+  const filtered=filter==='all'?records:records.filter(record=>record.scene_type===filter);
+  const body=document.getElementById('recordBody');
+  if(!filtered.length){
+    body.innerHTML='<tr><td colspan="5"><div class="record-empty">当前筛选条件下暂无训练记录</div></td></tr>';
+    return;
+  }
+  body.innerHTML=[...filtered].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,12).map(record=>{
+    const meta=GAME_META[record.scene_type]||{label:record.scene_type,color:'#8aa3b3'};
+    const score=Number(record.score||0);
+    const scoreClass=score>=80?'high':score<55?'low':'';
+    const performance=score>=85?'优秀':score>=70?'良好':score>=55?'稳定':'需加强';
+    const time=String(record.created_at||record.date||'').replace('T',' ').slice(0,16);
+    return `<tr>
+      <td>${time}</td>
+      <td><span class="game-pill"><span class="game-dot" style="background:${meta.color}"></span>${meta.label}</span></td>
+      <td><span class="score-chip ${scoreClass}">${score}</span></td>
+      <td>${Math.max(1,Math.round(Number(record.duration||0)/60))} 分钟</td>
+      <td>${performance}</td>
+      <td><button class="detail-button" data-record-id="${String(record.id).replace(/"/g,'&quot;')}">查看</button></td>
+    </tr>`;
+  }).join('');
+}
+
+const DETAIL_LABELS={
+  avg_focus:'平均专注度',math_acc:'心算准确率',kw_acc:'关键词命中率',disturb_count:'干扰次数',
+  diff:'训练难度',noise:'干扰模式',difficulty:'难度等级',accuracy:'任务准确率',
+  inhibition_accuracy:'停止信号正确率',average_reaction_ms:'平均反应时间',switch_cost_ms:'规则切换代价',
+  trials:'完成试次',no_go_errors:'停止信号误触'
+};
+
+function formatDetailValue(key,value){
+  if(value===undefined||value===null||value==='')return '--';
+  if(/acc|accuracy/.test(key)&&typeof value==='number')return value+'%';
+  if(/ms$/.test(key))return value+'ms';
+  if(key==='avg_focus'&&typeof value==='number')return value+'%';
+  if(typeof value==='object')return JSON.stringify(value);
+  return String(value);
+}
+
+function openRecordDetail(recordId){
+  const record=state.currentRangeRecords.find(item=>String(item.id)===String(recordId));
+  if(!record)return;
+  const meta=GAME_META[record.scene_type]||{label:record.scene_type};
+  document.getElementById('recordModalTitle').textContent=meta.label+' · '+record.date;
+  const details=record.details||{};
+  const detailRows=Object.entries(details)
+    .filter(([key])=>DETAIL_LABELS[key])
+    .map(([key,value])=>`<div class="detail-row"><span>${DETAIL_LABELS[key]}</span><strong>${formatDetailValue(key,value)}</strong></div>`)
+    .join('');
+  document.getElementById('recordModalContent').innerHTML=`
+    <div class="report-summary">
+      <div class="report-summary-item"><strong>${record.score}</strong><span>训练得分</span></div>
+      <div class="report-summary-item"><strong>${Math.max(1,Math.round(record.duration/60))}</strong><span>训练分钟</span></div>
+      <div class="report-summary-item"><strong>${meta.skill||'综合训练'}</strong><span>能力指向</span></div>
+    </div>
+    <div class="detail-list">${detailRows||'<div class="detail-row"><span>详细指标</span><strong>该记录未保存扩展指标</strong></div>'}</div>
+    <div class="report-copy">记录时间：${record.created_at||record.date}<br>建议结合当次难度与准确率观察表现，不以单次结果作为能力判断依据。</div>`;
+  document.getElementById('recordModal').classList.add('show');
+}
+
+function updateRangeVisual(){
+  document.querySelectorAll('.range-btn').forEach(button=>button.classList.toggle('active',Number(button.dataset.days)===state.rangeDays));
+  document.getElementById('trendTag').textContent=state.rangeDays+'日视图';
+}
+
+function renderDashboard(){
+  const range=getRangeRecords(state.rangeDays);
+  state.currentRangeRecords=range.current;
+  const summary=renderKpis(range.current,range.previous);
+  renderTrend(range.current,range.previous,range.currentStart,range.today,range.previousStart,range.previousEnd);
+  renderRadar(range.current);
+  renderDistribution(range.current);
+  renderAbilities(range.current);
+  renderHeatmap(state.records);
+  renderGoal(state.records);
+  renderScoreDistribution(range.current);
+  renderInsights(range.current,summary);
+  renderRecent(range.current);
+  updateRangeVisual();
+  document.getElementById('comparePrevBtn').classList.toggle('active',state.comparePrevious);
+  document.getElementById('emptyDashboard').classList.toggle('show',state.records.length===0);
+  const child=state.scope?.child;
+  document.getElementById('sourceText').textContent=child?.name?`${child.name}的真实训练数据`:'当前账户真实训练数据库';
+  document.getElementById('sourceDot').style.removeProperty('background');
+  document.getElementById('updatedText').textContent=state.updatedAt?`更新于 ${state.updatedAt}`:'';
+}
+
+async function loadDashboard(){
+  document.getElementById('sourceText').textContent='正在读取训练数据';
+  try{
+    const response=await fetch('/api/statistics/dashboard',{cache:'no-store'});
+    const data=await response.json();
+    if(!data.success)throw new Error(data.error||'数据加载失败');
+    state.records=data.records||[];
+    state.scope=data.scope||null;
+    state.updatedAt=data.generated_at?data.generated_at.slice(11,16):'';
+    renderDashboard();
+  }catch(error){
+    state.records=[];
+    renderDashboard();
+    document.getElementById('sourceText').textContent=error.message||'数据读取失败';
+    document.querySelector('.status-dot').style.background='#b56060';
+  }
+}
+
+function exportCsv(){
+  const range=getRangeRecords(state.rangeDays).current;
+  if(!range.length){alert('当前周期暂无可导出的训练记录');return;}
+  let csv='日期,训练类型,得分,时长（秒）\n';
+  [...range].sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at))).forEach(record=>{
+    const label=(GAME_META[record.scene_type]||{label:record.scene_type}).label;
+    csv+=`${record.date},${label},${record.score},${record.duration}\n`;
+  });
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);
+  link.download=`FocusGuard_训练数据_${localDateKey(new Date())}.csv`;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+
+function openReport(){
+  const current=getRangeRecords(state.rangeDays).current;
+  const summary=summarize(current);
+  const typeStats=typeAverages(current);
+  const ranked=Object.entries(typeStats).filter(([,value])=>value.count).sort((a,b)=>b[1].avg-a[1].avg);
+  const strongest=ranked[0];
+  const weakest=ranked[ranked.length-1];
+  const content=document.getElementById('reportContent');
+  content.innerHTML=`
+    <div class="report-summary">
+      <div class="report-summary-item"><strong>${summary.totalSessions}</strong><span>训练次数</span></div>
+      <div class="report-summary-item"><strong>${summary.avgScore.toFixed(1)}</strong><span>平均得分</span></div>
+      <div class="report-summary-item"><strong>${summary.activeDays}</strong><span>活跃天数</span></div>
+    </div>
+    <div class="report-copy">
+      <strong>核心结论</strong><br>
+      当前周期共完成 ${summary.totalSessions} 次训练，累计 ${Math.round(summary.totalDuration/60)} 分钟。
+      ${strongest?`优势训练为${GAME_META[strongest[0]].label}，平均 ${strongest[1].avg.toFixed(1)} 分。`:''}
+      ${weakest?`建议下一阶段优先加强${GAME_META[weakest[0]].label}。`:''}
+      保持规律训练，并结合正确率、反应时间和停止信号表现调整难度。
+    </div>`;
+  document.getElementById('reportModal').classList.add('show');
+}
+
+function closeReport(){
+  document.getElementById('reportModal').classList.remove('show');
+}
+
+document.getElementById('rangeTabs').addEventListener('click',event=>{
+  const button=event.target.closest('.range-btn');
+  if(!button)return;
+  state.rangeDays=Number(button.dataset.days);
+  renderDashboard();
+});
+document.getElementById('typeFilter').addEventListener('change',()=>renderRecent(getRangeRecords(state.rangeDays).current));
+document.getElementById('comparePrevBtn').addEventListener('click',()=>{
+  state.comparePrevious=!state.comparePrevious;
+  renderDashboard();
+});
+document.getElementById('goalInput').addEventListener('change',event=>{
+  const goal=Math.max(1,Math.min(21,Number(event.target.value)||5));
+  event.target.value=goal;
+  localStorage.setItem('focusguard_weekly_goal',String(goal));
+  renderGoal(state.records);
+});
+document.getElementById('recordBody').addEventListener('click',event=>{
+  const button=event.target.closest('[data-record-id]');
+  if(button)openRecordDetail(button.dataset.recordId);
+});
+document.getElementById('refreshBtn').addEventListener('click',loadDashboard);
+document.getElementById('exportBtn').addEventListener('click',exportCsv);
+document.getElementById('reportBtn').addEventListener('click',openReport);
+document.getElementById('emptyStartBtn').addEventListener('click',()=>{
+  window.parent.location.href='/';
+});
+document.getElementById('closeReportBtn').addEventListener('click',closeReport);
+document.getElementById('closeReportBtn2').addEventListener('click',closeReport);
+document.getElementById('downloadPdfBtn').addEventListener('click',()=>{window.location.href='/api/statistics/export';});
+document.getElementById('reportModal').addEventListener('click',event=>{if(event.target.id==='reportModal')closeReport();});
+document.getElementById('closeRecordBtn').addEventListener('click',()=>document.getElementById('recordModal').classList.remove('show'));
+document.getElementById('closeRecordBtn2').addEventListener('click',()=>document.getElementById('recordModal').classList.remove('show'));
+document.getElementById('recordModal').addEventListener('click',event=>{if(event.target.id==='recordModal')event.currentTarget.classList.remove('show');});
+
+Chart.defaults.font.family="-apple-system, 'Segoe UI', 'PingFang SC', sans-serif";
+Chart.defaults.color='rgba(45,90,122,.56)';
+loadDashboard();
+</script>
+</body>
+</html>

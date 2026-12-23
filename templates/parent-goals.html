@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家庭训练目标 · FocusGuard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#243f56;--blue:#3d7a9a;--cyan:#5aa8c4;--surface:#fff;--soft:#f7fafd;--line:rgba(61,122,154,.11);--muted:rgba(45,90,122,.56);--shadow:0 13px 36px rgba(52,100,129,.07)}
+body{min-height:100vh;padding:22px;padding-bottom:145px;background:radial-gradient(circle at 90% 0%,rgba(90,168,196,.14),transparent 30%),linear-gradient(180deg,#f7fafd,#f1f7fb)!important;color:var(--navy);font-family:-apple-system,'Segoe UI','PingFang SC',sans-serif!important}
+.goal-shell{max-width:1160px;margin:0 auto}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:14px;flex-wrap:wrap}
+.eyebrow{font-size:9px;font-weight:700;letter-spacing:2px;color:var(--cyan);margin-bottom:6px}
+.page-title{font-size:27px;font-weight:760;color:var(--navy)}
+.page-subtitle{font-size:12px;line-height:1.65;color:var(--muted);margin-top:6px;max-width:670px}
+.soft-btn{border:1px solid #d6e4ec;background:#fff;color:var(--blue);border-radius:9px;padding:8px 11px;font:inherit;font-size:9px;font-weight:650;cursor:pointer}
+.soft-btn:hover{background:#eef7fb}
+.soft-btn.primary{background:linear-gradient(135deg,var(--cyan),var(--blue));border-color:transparent;color:#fff}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:12px}
+.stat-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px;box-shadow:0 6px 18px rgba(61,122,154,.05)}
+.stat-label{font-size:8px;color:var(--muted);font-weight:600}
+.stat-value{font-size:21px;font-weight:750;color:var(--blue);margin-top:4px}
+.stat-meta{font-size:8px;color:var(--muted);margin-top:2px}
+.main-grid{display:grid;grid-template-columns:360px minmax(0,1fr);gap:12px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:14px;box-shadow:var(--shadow)}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.panel-title{font-size:12px;font-weight:730;color:var(--navy)}
+.panel-tag{font-size:8px;background:#eef7fb;color:var(--blue);border-radius:999px;padding:3px 7px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.field.full{grid-column:1/-1}
+.field label{font-size:8px;font-weight:650;color:var(--muted)}
+.field input,.field select,.field textarea{width:100%;border:1px solid #d8e5ed;border-radius:8px;padding:8px 9px;font:inherit;font-size:9px;color:var(--navy);background:#f9fcfd}
+.field textarea{min-height:58px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--cyan);background:#fff;box-shadow:0 0 0 3px rgba(90,168,196,.08)}
+.form-actions{display:flex;justify-content:flex-end;margin-top:6px}
+.active-goal{background:linear-gradient(125deg,#e8f5fa,#fbfdfe);border:1px solid rgba(90,168,196,.16);border-radius:14px;padding:14px;margin-bottom:12px}
+.active-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.active-title{font-size:16px;font-weight:750;color:var(--navy)}
+.active-meta{font-size:8px;color:var(--muted);line-height:1.6;margin-top:4px}
+.goal-ring{--goal-progress:0deg;width:94px;height:94px;border-radius:50%;background:conic-gradient(var(--cyan) var(--goal-progress),#dcebf1 0);display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0}
+.goal-ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff}
+.goal-ring-content{position:relative;text-align:center;z-index:1}
+.goal-ring-value{font-size:20px;font-weight:750;color:var(--blue)}
+.goal-ring-label{font-size:7px;color:var(--muted)}
+.goal-progress-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.goal-progress-item{font-size:8px;color:var(--muted)}
+.goal-progress-label{display:flex;justify-content:space-between;margin-bottom:4px}
+.goal-progress-label strong{color:var(--blue)}
+.goal-track{height:6px;background:#e8f1f5;border-radius:999px;overflow:hidden}
+.goal-track span{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--blue));border-radius:999px}
+.goal-note{font-size:8px;line-height:1.6;color:var(--muted);background:rgba(255,255,255,.65);border-radius:8px;padding:7px;margin-top:9px}
+.goal-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:9px;flex-wrap:wrap}
+.history-list{display:flex;flex-direction:column;gap:7px}
+.history-item{border:1px solid #e3edf2;border-radius:10px;padding:9px}
+.history-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.history-title{font-size:10px;font-weight:700;color:var(--navy)}
+.history-status{font-size:8px;border-radius:999px;padding:3px 6px;background:#eef7fb;color:var(--blue)}
+.history-status.done{background:#e8f5ee;color:#3d805b}.history-status.expired{background:#f2f4f6;color:#8496a1}
+.history-meta{font-size:8px;color:var(--muted);line-height:1.5;margin-top:4px}
+.history-progress{height:4px;background:#eaf2f6;border-radius:999px;overflow:hidden;margin-top:6px}
+.history-progress span{display:block;height:100%;background:var(--cyan);border-radius:999px}
+.empty-state{text-align:center;padding:28px 15px;font-size:9px;line-height:1.7;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(10px);background:rgba(35,59,77,.95);color:#fff;border-radius:9px;padding:8px 12px;font-size:9px;z-index:20;opacity:0;pointer-events:none;transition:.2s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){body{padding:13px;padding-bottom:150px}.page-title{font-size:23px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.goal-progress-grid{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/blue-white-theme.css') }}">
+</head>
+<body>
+<div class="goal-shell">
+  <header class="page-head">
+    <div><div class="eyebrow">FAMILY FOCUS GOALS</div><h1 class="page-title">家庭训练目标</h1><p class="page-subtitle">用短周期、可衡量的目标替代笼统要求，系统会根据真实训练记录自动更新进度。</p></div>
+    <div><button class="soft-btn" id="refreshBtn">刷新进度</button></div>
+  </header>
+
+  <section class="stats-grid">
+    <div class="stat-card"><div class="stat-label">当前目标</div><div class="stat-value" id="currentGoalCount">0</div><div class="stat-meta">进行中的目标</div></div>
+    <div class="stat-card"><div class="stat-label">已完成目标</div><div class="stat-value" id="completedGoals">0</div><div class="stat-meta">历史累计</div></div>
+    <div class="stat-card"><div class="stat-label">当前进度</div><div class="stat-value" id="currentProgress">0%</div><div class="stat-meta">次数和均分综合进度</div></div>
+    <div class="stat-card"><div class="stat-label">剩余时间</div><div class="stat-value" id="daysLeft">--</div><div class="stat-meta">当前目标</div></div>
+  </section>
+
+  <div class="main-grid">
+    <section class="panel">
+      <div class="panel-head"><span class="panel-title">创建家庭目标</span><span class="panel-tag">每周目标</span></div>
+      <form id="goalForm">
+        <div class="form-grid">
+          <div class="field full"><label for="goalTitleInput">目标名称</label><input id="goalTitleInput" required maxlength="80" placeholder="例如：本周完成5次专注训练"></div>
+          <div class="field"><label for="goalStartInput">开始日期</label><input id="goalStartInput" type="date" required></div>
+          <div class="field"><label for="goalEndInput">结束日期</label><input id="goalEndInput" type="date" required></div>
+          <div class="field"><label for="goalSessionsInput">目标次数</label><input id="goalSessionsInput" type="number" min="1" max="99" value="5"></div>
+          <div class="field"><label for="goalAverageInput">目标平均分</label><input id="goalAverageInput" type="number" min="1" max="100" value="70"></div>
+          <div class="field full"><label for="goalChildInput">关联孩子</label><select id="goalChildInput"><option value="">家庭整体</option></select></div>
+          <div class="field full"><label for="goalRewardInput">完成奖励</label><input id="goalRewardInput" maxlength="200" placeholder="例如：周末一起去公园"></div>
+          <div class="field full"><label for="goalNotesInput">补充说明</label><textarea id="goalNotesInput" maxlength="1000" placeholder="可以写下目标重点和家庭支持方式"></textarea></div>
+        </div>
+        <div class="form-actions"><button class="soft-btn primary" type="submit" id="createGoalBtn">创建目标</button></div>
+      </form>
+    </section>
+
+    <div>
+      <section class="panel" style="margin-bottom:11px">
+        <div class="panel-head"><span class="panel-title">当前目标进度</span><span class="panel-tag" id="goalPeriod">--</span></div>
+        <div id="activeGoalArea"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">历史目标</span><span class="panel-tag" id="historyCount">0 个</span></div>
+        <div class="history-list" id="historyList"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const state={goals:[],children:[]};
+function todayKey(date=new Date()){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
+function escapeHtml(value){const div=document.createElement('div');div.textContent=value==null?'':String(value);return div.innerHTML;}
+function showToast(text){const toast=document.getElementById('toast');toast.textContent=text;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1800);}
+
+async function loadGoals(){
+  try{
+    const response=await fetch('/api/parent/goals',{cache:'no-store'});
+    const data=await response.json();
+    if(!data.success)throw new Error(data.error||'目标加载失败');
+    state.goals=data.goals||[];state.children=data.children||[];
+    renderChildren();renderGoals();
+  }catch(error){showToast(error.message);}
+}
+
+function renderChildren(){
+  document.getElementById('goalChildInput').innerHTML='<option value="">家庭整体</option>'+state.children.map(child=>`<option value="${child.id}">${escapeHtml(child.name)}</option>`).join('');
+}
+
+function goalStatus(goal){
+  if(goal.progress.completed)return ['done','已完成'];
+  if(goal.progress.expired)return ['expired','已过期'];
+  return ['','进行中'];
+}
+
+function renderGoals(){
+  const active=state.goals.find(goal=>goal.status==='active');
+  const completed=state.goals.filter(goal=>goal.progress.completed).length;
+  document.getElementById('completedGoals').textContent=completed;
+  document.getElementById('currentGoalCount').textContent=active?1:0;
+  document.getElementById('currentProgress').textContent=active?active.progress.overall_percent+'%':'0%';
+  document.getElementById('daysLeft').textContent=active?(active.progress.days_left>=0?active.progress.days_left+'天':'已结束'):'--';
+  document.getElementById('goalPeriod').textContent=active?`${active.start_date.slice(5)} - ${active.end_date.slice(5)}`:'--';
+  const area=document.getElementById('activeGoalArea');
+  if(!active){area.innerHTML='<div class="empty-state">还没有进行中的家庭目标。创建一个短周期目标，系统会根据真实训练记录自动计算进度。</div>';}
+  else{
+    const [statusClass,statusLabel]=goalStatus(active);
+    area.innerHTML=`
+      <div class="active-goal">
+        <div class="active-head"><div><div class="active-title">${escapeHtml(active.title)}</div><div class="active-meta">${active.start_date} 至 ${active.end_date} · ${statusLabel}${active.reward?` · 奖励：${escapeHtml(active.reward)}`:''}</div></div><div class="goal-ring" style="--goal-progress:${active.progress.overall_percent*3.6}deg"><div class="goal-ring-content"><div class="goal-ring-value">${active.progress.overall_percent}%</div><div class="goal-ring-label">综合进度</div></div></div></div>
+        <div class="goal-progress-grid">
+          <div class="goal-progress-item"><div class="goal-progress-label"><span>训练次数</span><strong>${active.progress.sessions}/${active.target_sessions}</strong></div><div class="goal-track"><span style="width:${active.progress.session_percent}%"></span></div></div>
+          <div class="goal-progress-item"><div class="goal-progress-label"><span>平均得分</span><strong>${active.progress.average}/${active.target_average}</strong></div><div class="goal-track"><span style="width:${active.progress.average_percent}%"></span></div></div>
+        </div>
+        ${active.notes?`<div class="goal-note">${escapeHtml(active.notes)}</div>`:''}
+        <div class="goal-actions"><button class="soft-btn" data-archive="${active.id}">归档目标</button></div>
+      </div>`;
+  }
+  const history=state.goals.filter(goal=>goal.id!==active?.id);
+  document.getElementById('historyCount').textContent=history.length+' 个';
+  const list=document.getElementById('historyList');
+  list.innerHTML=history.length?history.map(goal=>{
+    const [statusClass,statusLabel]=goalStatus(goal);
+    return `<div class="history-item"><div class="history-top"><div><div class="history-title">${escapeHtml(goal.title)}</div><div class="history-meta">${goal.start_date} 至 ${goal.end_date} · ${goal.progress.sessions}/${goal.target_sessions}次 · 均分${goal.progress.average}/${goal.target_average}</div></div><span class="history-status ${statusClass}">${statusLabel}</span></div><div class="history-progress"><span style="width:${goal.progress.overall_percent}%"></span></div></div>`;
+  }).join(''):'<div class="empty-state">暂无历史目标。</div>';
+  document.querySelectorAll('[data-archive]').forEach(button=>button.onclick=()=>archiveGoal(button.dataset.archive));
+}
+
+async function archiveGoal(id){
+  if(!confirm('确定归档当前目标吗？'))return;
+  try{
+    const response=await fetch('/api/parent/goals/'+id,{method:'PUT'});
+    const data=await response.json();
+    if(!data.success)throw new Error(data.error||'归档失败');
+    await loadGoals();showToast('目标已归档');
+  }catch(error){showToast(error.message);}
+}
+
+document.getElementById('goalForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=document.getElementById('createGoalBtn');button.disabled=true;
+  const payload={
+    title:document.getElementById('goalTitleInput').value.trim(),
+    child_id:document.getElementById('goalChildInput').value||null,
+    start_date:document.getElementById('goalStartInput').value,
+    end_date:document.getElementById('goalEndInput').value,
+    target_sessions:Number(document.getElementById('goalSessionsInput').value),
+    target_average:Number(document.getElementById('goalAverageInput').value),
+    reward:document.getElementById('goalRewardInput').value.trim(),
+    notes:document.getElementById('goalNotesInput').value.trim()
+  };
+  try{
+    const response=await fetch('/api/parent/goals',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data=await response.json();
+    if(!data.success)throw new Error(data.error||'创建失败');
+    event.target.reset();setDefaultDates();await loadGoals();showToast('家庭目标已创建');
+  }catch(error){showToast(error.message);}
+  finally{button.disabled=false;}
+});
+
+function setDefaultDates(){
+  const start=new Date();const end=new Date();end.setDate(start.getDate()+6);
+  document.getElementById('goalStartInput').value=todayKey(start);
+  document.getElementById('goalEndInput').value=todayKey(end);
+  document.getElementById('goalSessionsInput').value=5;
+  document.getElementById('goalAverageInput').value=70;
+}
+document.getElementById('refreshBtn').onclick=loadGoals;
+setDefaultDates();loadGoals();
+</script>
+</body>
+</html>
